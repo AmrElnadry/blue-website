@@ -20,8 +20,8 @@
 <meta property="og:image:alt" content="Blue — نصنع الصورة التي تُحكى">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://blue-network.sa/assets/og-v2.jpg">
-<link rel="preload" as="video" href="assets/media/showreel-1080.mp4" media="(min-width:901px)">
-<link rel="preload" as="video" href="assets/media/showreel-720.mp4" media="(max-width:900px)">
+<link rel="preload" as="video" href="assets/media/showreel-v3-1080.mp4" media="(min-width:901px)">
+<link rel="preload" as="video" href="assets/media/showreel-v3-720.mp4" media="(max-width:900px)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap" rel="stylesheet">
@@ -91,7 +91,7 @@ body.idle .bar{opacity:0}
 
   /* التشغيل بالصوت مباشرة. لو منعه المتصفح (فتح الرابط مباشرة على الموبايل) يبدأ بلا صوت مع زر «تشغيل الصوت» */
   const v=document.getElementById('reel'), um=document.getElementById('unmute');
-  v.src='assets/media/showreel-'+(matchMedia('(max-width:900px)').matches?720:1080)+'.mp4';
+  v.src='assets/media/showreel-v3-'+(matchMedia('(max-width:900px)').matches?720:1080)+'.mp4';
   v.muted=false; v.volume=1;
   v.play().catch(()=>{ v.muted=true; um.classList.add('on'); v.play().catch(()=>{}); });
   um.onclick=()=>{ v.muted=false; v.volume=1; um.classList.remove('on'); v.play().catch(()=>{}); };
