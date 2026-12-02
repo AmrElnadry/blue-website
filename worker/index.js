@@ -14,6 +14,13 @@ const PAGES = { "/": "home", "/index": "home", "/about": "about", "/services": "
   "/portfolio": "portfolio", "/blog": "blog", "/contact": "contact" };
 
 export default {
+  // مهمة يومية (9:00 صباحاً بتوقيت الرياض): طلب خفيف على Supabase يمنع إيقاف المشروع
+  // (الخطة المجانية توقف المشروع بعد 7 أيام بلا نشاط)
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(fetch(`${SB}/rest/v1/settings?select=key&limit=1`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } })
+      .then((r) => console.log(`[keepalive] ${new Date().toISOString()} → ${r.status}`)));
+  },
+
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.headers.get("Range") && /\.mp4$/i.test(url.pathname) && req.method === "GET") return range(req, env, url);
