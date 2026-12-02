@@ -864,7 +864,7 @@ async function renderTeam() {
   $('#view').innerHTML = `
     <div class="tbl-wrap" style="padding:20px;margin-bottom:18px">
       <h3 style="font-size:15px;margin-bottom:6px" id="tmHead">إضافة شخص</h3>
-      <p class="sub" style="margin-bottom:14px">أنشئ حسابه أولاً من Supabase: Authentication ← Users ← Add user ← Send invitation، ثم اكتب بريده هنا واختر صلاحياته.</p>
+      <p class="sub" style="margin-bottom:14px">اكتب بريده واختر صلاحياته. إن لم يكن له حساب تصله دعوة على بريده فيها رابط لتعيين كلمة المرور والدخول.</p>
       <div class="field"><label>البريد الإلكتروني</label><input class="inp" id="tmEmail" type="email" dir="ltr"></div>
       <div class="field"><label>الصلاحيات</label>
         ${opt('full', 'صلاحيات كاملة', 'كل أقسام لوحة التحكم، بما فيها الحذف والرسائل والإعدادات والفريق')}
@@ -909,8 +909,23 @@ async function renderTeam() {
     const { data: res, error } = await sb.rpc('team_add',
       { p_email: email, p_role: full ? 'owner' : 'editor', p_perms: ps });
     if (error) return toast('تعذّر الحفظ: ' + error.message, 'bad');
-    if (res === 'no_user') return toast('لا يوجد حساب بهذا البريد. أنشئه من Supabase أولاً.', 'bad');
     if (res === 'self') return toast('لا يمكنك تقليل صلاحياتك بنفسك.', 'bad');
+    if (res === 'no_user') {
+      // لا يوجد حساب: نرسل له دعوة على بريده ونضيفه للفريق في خطوة واحدة
+      const btn = $('#tmAdd'), txt = btn.textContent; btn.disabled = true; btn.textContent = 'جارٍ إرسال الدعوة…';
+      const { data: r, error: e } = await sb.functions.invoke('team-invite',
+        { body: { email, role: full ? 'owner' : 'editor', perms: ps } });
+      btn.disabled = false; btn.textContent = txt;
+      let code = r && r.error;
+      if (e && !code) { try { code = (await e.context.json()).error; } catch (_) { code = 'net'; } }
+      if (code) return toast({
+        rate_limit: 'تم إرسال دعوات كثيرة خلال الساعة الأخيرة. حاول لاحقاً.',
+        bad_email: 'البريد الإلكتروني غير صحيح.',
+        not_allowed: 'إضافة أشخاص للفريق متاحة لأصحاب الصلاحيات الكاملة فقط.',
+      }[code] || 'تعذّر إرسال الدعوة. حاول مرة أخرى.', 'bad');
+      toast('تم إرسال الدعوة إلى ' + email + '، وسيظهر له ما اخترته من صلاحيات بعد الدخول.');
+      return renderTeam();
+    }
     toast('تم الحفظ'); renderTeam();
   };
 
