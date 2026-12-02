@@ -372,6 +372,7 @@ function buildFooter(){
         </div>
       </div>
       <p class="fnote"><bdi dir="ltr">© 2026 ${BRAND.name}</bdi> — <bdi>${BRAND.domain}</bdi></p>
+      <p class="fnote legal" lang="ar" dir="rtl">© 2026 مؤسسة شبكة ازرق للخدمات التسويقية · الرقم الوطني الموحد 7043407464</p>
     </div>
   </footer>`;
 }
