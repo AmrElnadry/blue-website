@@ -8,7 +8,7 @@ const KEY = "sb_publishable_LJR3ko3O9Q48M_imT92zKA_-Zn9hUDA"; // مفتاح عا
 const SITE = "https://blue-network.sa";
 const ORG = {
   "@type": "Organization", "@id": SITE + "/#org", name: "Blue Production House",
-  legalName: "مؤسسة شبكة ازرق للخدمات التسويقية", url: SITE + "/", logo: SITE + "/assets/apple-touch-icon.png",
+  legalName: "مؤسسة شبكة ازرق للخدمات التسويقية", identifier: "7043407464", url: SITE + "/", logo: SITE + "/assets/apple-touch-icon.png",
 };
 const PAGES = { "/": "home", "/index": "home", "/about": "about", "/services": "services",
   "/portfolio": "portfolio", "/blog": "blog", "/contact": "contact" };
