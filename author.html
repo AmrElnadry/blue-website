@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الكاتب — Blue</title>
+<meta name="description" content="تعرّف على فريق Blue Production House.">
+<meta name="theme-color" content="#060607">
+<link rel="icon" href="/assets/logo-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta property="og:site_name" content="Blue Production House">
+<meta property="og:type" content="profile">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:title" content="الكاتب — Blue">
+<meta property="og:description" content="تعرّف على فريق Blue Production House.">
+<meta property="og:url" content="https://blue-network.sa/author">
+<link rel="canonical" href="https://blue-network.sa/author">
+<meta property="og:image" content="https://blue-network.sa/assets/og-v2.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Blue — نصنع الصورة التي تُحكى">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blue-network.sa/assets/og-v2.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@200;300;400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@200;300;400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+.authorbox{display:grid;grid-template-columns:auto 1fr;gap:clamp(24px,4vw,48px);align-items:start;max-width:900px}
+.authorbox .pic{width:clamp(110px,16vw,170px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--card);border:1px solid var(--line);
+  display:grid;place-items:center;font-family:var(--en);font-size:42px;font-weight:900;color:var(--accent)}
+.authorbox .pic img{width:100%;height:100%;object-fit:cover}
+.authorbox .eyebrow{margin:6px 0 18px}
+.authorbox .lead{line-height:2.1;color:#c9c9ce}
+.alinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.alinks a{border:1px solid var(--line);border-radius:30px;padding:8px 16px;font-size:13px;color:#c2c2c8}
+.alinks a:hover{border-color:var(--accent);color:var(--accent2)}
+@media(max-width:640px){.authorbox{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="blog.html">
+<div id="slot-header"></div>
+
+<section class="sec" style="padding-top:clamp(120px,15vw,180px)"><div class="wrap">
+  <div class="crumbs"><a href="index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a><span>/</span>
+    <a href="blog.html" data-ar="المدونة" data-en="Blog">المدونة</a></div>
+  <div class="authorbox">
+    <div class="pic" id="apic">B</div>
+    <div><div id="author-ssr"></div><div class="alinks" id="alinks"></div></div>
+  </div>
+</div></section>
+
+<section class="sec" id="apostsec" style="border-top:1px solid var(--line)" hidden><div class="wrap">
+  <h2 class="display h2" style="margin-bottom:32px" data-ar="مقالات الكاتب" data-en="Articles">مقالات الكاتب</h2>
+  <div class="posts" id="aposts"></div>
+</div></section>
+
+<div data-slot="cta"></div>
+<div id="slot-footer"><p class="fnote legal" lang="ar" dir="rtl">© 2026 مؤسسة شبكة ازرق للخدمات التسويقية · الرقم الوطني الموحد 7043407464</p></div>
+
+<script src="assets/config.js"></script>
+<script src="assets/site.js"></script>
+<script>
+whenReady(async ()=>{
+  const slug=new URLSearchParams(location.search).get('u')||'';
+  const h={apikey:window.SB_KEY,Authorization:'Bearer '+window.SB_KEY};
+  const get=q=>fetch(`${window.SB_URL}/rest/v1/${q}`,{headers:h}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  const [a]=await get(`authors?slug=eq.${encodeURIComponent(slug)}&select=*`);
+  if(!a){ document.getElementById('author-ssr').innerHTML='<p class="lead">لم نجد هذه الصفحة.</p>'; return; }
+  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const box=document.getElementById('author-ssr');
+  if(!box.children.length) box.innerHTML=`<h1 class="display h2" data-ar="${esc(a.name_ar)}" data-en="${esc(a.name_en||a.name_ar)}">${esc(a.name_ar)}</h1>
+    <p class="eyebrow" data-ar="${esc(a.role_ar)}" data-en="${esc(a.role_en||a.role_ar)}">${esc(a.role_ar)}</p>
+    <p class="lead" data-ar="${esc(a.bio_ar)}" data-en="${esc(a.bio_en||a.bio_ar)}">${esc(a.bio_ar)}</p>`;
+  const pic=document.getElementById('apic');
+  if(a.avatar_url) pic.innerHTML=`<img src="${esc(relImg(a.avatar_url))}" alt="${esc(a.name_ar)}">`;
+  else pic.textContent=(a.name_en||'B').trim()[0];
+  const host=u=>{ try{ return new URL(u).hostname.replace(/^www\./,'').split('.')[0]; }catch(e){ return u; } };
+  document.getElementById('alinks').innerHTML=(a.links||[]).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener me" dir="ltr">${esc(host(u))}</a>`).join('');
+  const isAr=()=>document.documentElement.lang!=='en';
+  const t=()=>{ const n=isAr()?a.name_ar:(a.name_en||a.name_ar), r=isAr()?a.role_ar:(a.role_en||a.role_ar);
+    document.title=n+(r?' — '+r:'')+' | Blue'; };
+  t(); document.addEventListener('click',e=>{ if(e.target.closest('#lang')) setTimeout(t,0); });
+  const mine=ARTICLES.filter(x=>x.author&&x.author.slug===a.slug);
+  if(mine.length){ document.getElementById('apostsec').hidden=false;
+    document.getElementById('aposts').innerHTML=mine.map(x=>postCard(x)).join(''); }
+  if(window.applyLang) window.applyLang();
+  if(window.revealScan) window.revealScan();
+});
+</script>
+</body>
+</html>

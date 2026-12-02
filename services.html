@@ -53,6 +53,7 @@
   <div class="mosaic rev" id="mosaic"></div>
 </div></section>
 
+<section class="sec faqsec" id="faqs" hidden></section>
 <div data-slot="cta"></div>
 <div id="slot-footer"><p class="fnote legal" lang="ar" dir="rtl">© 2026 مؤسسة شبكة ازرق للخدمات التسويقية · الرقم الوطني الموحد 7043407464</p></div>
 
@@ -69,7 +70,7 @@ whenReady(()=>{
       <p class="svc-note" data-ar="${ph.note_ar}" data-en="${ph.note_en}">${ph.note_ar}</p>
       <div class="svc-list">
         ${ph.items.map((sv,i)=>`
-          <a class="svc-row" href="service.html?s=${sv.slug}" data-img="assets/work/${sv.w[0]}.webp">
+          <a class="svc-row" href="service.html?s=${sv.slug}" data-img="${sv.img||(PROJECTS.find(p=>p.slug===sv.w[0])||{}).img||''}">
             <span class="t" data-ar="${sv.ar}" data-en="${sv.en}">${sv.ar}</span>
             <span class="go" data-ar="التفاصيل ←" data-en="DETAILS →">التفاصيل ←</span>
           </a>`).join('')}

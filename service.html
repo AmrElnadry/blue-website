@@ -49,6 +49,7 @@
     </div>
     <ul class="checks" id="inc"></ul>
   </div>
+  <div class="prose" id="svbody" style="margin-top:48px;max-width:780px" hidden></div>
 </div></section>
 
 <!-- أعمال ذات صلة -->
@@ -64,6 +65,7 @@
   <div class="svc-group rev" id="siblings"></div>
 </div></section>
 
+<section class="sec faqsec" id="faqs" hidden></section>
 <div data-slot="cta"></div>
 <div id="slot-footer"><p class="fnote legal" lang="ar" dir="rtl">© 2026 مؤسسة شبكة ازرق للخدمات التسويقية · الرقم الوطني الموحد 7043407464</p></div>
 
@@ -80,8 +82,15 @@ whenReady(()=>{
   set('title',sv.ar,sv.en);
   set('lead',sv.lar,sv.len);
   set('phase',`ضمن مرحلة ${ph.ar}: ${ph.note_ar}`,`Part of ${ph.en}: ${ph.note_en}`);
-  document.title=`${sv.ar} — Blue`;
-  document.querySelector('meta[name=description]').content=sv.lar;
+  document.title=sv.seo_t_ar||`${sv.ar} — Blue`;
+  document.querySelector('meta[name=description]').content=sv.seo_d_ar||sv.lar;
+  /* محتوى إضافي مكتوب في لوحة التحكم */
+  const more=document.getElementById('svbody');
+  if(more && (sv.body_ar||sv.body_en)){
+    const paint=()=>{ const ar=document.documentElement.lang!=='en';
+      more.innerHTML=mdToHtml((ar?sv.body_ar:sv.body_en)||sv.body_ar||'').html; more.hidden=false; };
+    paint(); document.addEventListener('click',e=>{ if(e.target.closest('#lang')) setTimeout(paint,0); });
+  }
 
   document.getElementById('inc').innerHTML=sv.inc.map(([ar,en])=>
     `<li data-ar="${ar}" data-en="${en}">${ar}</li>`).join('');

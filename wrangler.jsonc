@@ -2,14 +2,14 @@
   // Blue — إعدادات النشر على Cloudflare Workers (موقع ثابت)
   "name": "blue-website",
   "compatibility_date": "2026-10-25",
-  // الخادم يعمل لملفات الفيديو فقط (طلبات Range لآيفون)، وباقي الموقع ملفات ثابتة
+  // الخادم يمرّ عليه كل طلب: يضيف بيانات SEO من لوحة التحكم لصفحات HTML، ويخدم طلبات Range للفيديو، وباقي الملفات كما هي
   "main": "worker/index.js",
   "workers_dev": true,
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/assets/media/*"]
+    "run_worker_first": true
   },
   "routes": [
     { "pattern": "blue-network.sa", "custom_domain": true },

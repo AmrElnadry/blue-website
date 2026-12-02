@@ -35,7 +35,11 @@ const I = {
   layer:'M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5',
   edit:'M11 4H4v16h16v-7M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4z',
   trash:'M3 6h18M8 6V4h8v2M19 6v14H5V6M10 11v6M14 11v6',
-  eye:'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z'
+  eye:'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  img:'M3 3h18v18H3zM3 16l5-5 4 4 3-3 6 6M15.5 8.5h.01',
+  hash:'M4 9h16M4 15h16M10 3L8 21M16 3l-2 18',
+  doc:'M14 2H6v20h12V6zM14 2v4h4M8 13h8M8 17h5',
+  clock:'M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2'
 };
 const ico = (d, cls = 'ic') =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -44,6 +48,22 @@ const ico = (d, cls = 'ic') =>
 /* ═══════════════════════════════════════════════════════════
    تعريف الأقسام
    ═══════════════════════════════════════════════════════════ */
+/* إعدادات SEO لكل صفحة: عنوان ووصف وأكواد Schema إضافية */
+const SEO_BOX = fallback => ({ box:'إعدادات SEO', fields:[
+  {n:'seo_title', t:'text', i18n:true, label:'عنوان SEO (Title)', count:60,
+   hint:'اتركه فارغاً لاستخدام العنوان الأساسي. الأفضل ألا يزيد على 60 حرفاً.'},
+  {n:'seo_desc', t:'textarea', i18n:true, rows:3, label:'وصف SEO (Meta description)', count:160,
+   hint:`اتركه فارغاً لاستخدام ${fallback}. الأفضل بين 120 و160 حرفاً.`},
+  {n:'schema_extra', t:'code', label:'Schema Markup / أكواد إضافية',
+   hint:'اختياري: الصق كود JSON-LD كاملاً مع وسم &lt;script&gt;. الأسئلة الشائعة تُضاف تلقائياً كـ FAQPage من قسمها.'}
+]});
+const FAQS = {n:'faqs', t:'rep', label:'الأسئلة الشائعة (FAQs)', add:'+ إضافة سؤال',
+  item:[{k:'q', label:'السؤال'}, {k:'a', label:'الإجابة', ta:true}],
+  hint:'تظهر أسفل الصفحة كقائمة قابلة للفتح، وتُضاف لجوجل كبيانات FAQPage منظّمة.'};
+const COVER_META = [{n:'cover_alt', t:'text', i18n:true, label:'وصف الصورة (ALT)',
+    hint:'يصف الصورة لمحركات البحث وقارئات الشاشة. اتركه فارغاً لاستخدام العنوان.'},
+  {n:'cover_title', t:'text', label:'عنوان الصورة (يظهر عند المرور عليها)'}];
+
 const SECTIONS = {
   dash: { label:'نظرة عامة', icon:I.home, custom:'dash' },
 
@@ -87,7 +107,7 @@ const SECTIONS = {
   },
 
   categories: {
-    label:'التصنيفات', icon:I.tag, table:'categories',
+    label:'التصنيفات', icon:I.tag, table:'categories', perm:'categories',
     desc:'تصنيفات المشاريع المستخدمة في أزرار التصفية',
     order:[{col:'sort'}],
     cols:[
@@ -104,7 +124,7 @@ const SECTIONS = {
   },
 
   phases: {
-    label:'مراحل الإنتاج', icon:I.layer, table:'service_phases',
+    label:'مراحل الإنتاج', icon:I.layer, table:'service_phases', perm:'services',
     desc:'المراحل التي تُجمَّع تحتها الخدمات',
     order:[{col:'sort'}],
     cols:[
@@ -135,9 +155,17 @@ const SECTIONS = {
       {n:'title', t:'text', i18n:true, label:'اسم الخدمة', req:true},
       {n:'slug', t:'slug', from:'title_en', auto:true},
       {n:'phase_id', t:'ref', ref:'service_phases', label:'المرحلة'},
-      {n:'desc', t:'textarea', i18n:true, label:'وصف مختصر'},
-      {n:'body', t:'textarea', i18n:true, label:'تفاصيل الخدمة', rows:7},
+      {n:'desc', t:'textarea', i18n:true, label:'وصف مختصر', rows:2, hint:'سطر يظهر في قائمة الخدمات.'},
+      SEO_BOX('مقدّمة الخدمة'),
+      {n:'lead', t:'textarea', i18n:true, label:'مقدّمة صفحة الخدمة', rows:4},
+      {n:'includes', t:'rep', pair:true, label:'ماذا يشمل العمل', add:'+ إضافة بند', item:[{k:'t', label:'البند'}]},
+      {n:'body', t:'md', i18n:true, label:'محتوى إضافي في صفحة الخدمة', rows:8,
+       hint:'اختياري. يظهر بعد «ماذا يشمل العمل».'},
+      {n:'works', t:'multiref', ref:'projects', val:'slug', label:'أعمال ذات صلة',
+       hint:'تظهر في صفحة الخدمة. أول عمل تظهر صورته عند المرور على الخدمة في صفحة «خدماتنا».'},
       {n:'cover_url', t:'image', label:'صورة الخدمة'},
+      {g:COVER_META},
+      FAQS,
       {g:[{n:'published', t:'bool', label:'منشور', def:true},
           {n:'sort', t:'number', label:'الترتيب', def:0}]}
     ]
@@ -162,15 +190,94 @@ const SECTIONS = {
     fields:[
       {n:'title', t:'text', i18n:true, label:'عنوان المقال', req:true},
       {n:'slug', t:'slug', from:'title_en', auto:true},
+      {n:'excerpt', t:'textarea', i18n:true, label:'مقتطف', rows:3},
+      SEO_BOX('المقتطف'),
+      {n:'body', t:'md', i18n:true, label:'نص المقال', rows:16},
       {n:'cover_url', t:'image', label:'صورة المقال'},
-      {n:'excerpt', t:'textarea', i18n:true, label:'مقتطف'},
-      {n:'body', t:'textarea', i18n:true, label:'نص المقال', rows:12},
-      {g:[{n:'tag', t:'text', i18n:true, label:'الوسم'},
+      {g:COVER_META},
+      {g:[{n:'category_id', t:'ref', ref:'blog_categories', label:'القسم', add:true},
+          {n:'tag_ids', t:'multiref', ref:'tags', label:'الوسوم (Tags)', add:true}]},
+      {g:[{n:'author_id', t:'ref', ref:'authors', label:'الكاتب'},
           {n:'read_minutes', t:'number', label:'دقائق القراءة'}]},
+      FAQS,
       {g:[{n:'published', t:'bool', label:'منشور'},
           {n:'published_at', t:'date', label:'تاريخ النشر'}]}
     ]
   },
+
+  blogcats: {
+    label:'أقسام المدونة', icon:I.tag, table:'blog_categories', perm:'categories',
+    desc:'الأقسام التي تُصنَّف تحتها المقالات وتظهر كأزرار تصفية في المدونة',
+    order:[{col:'sort'}],
+    cols:[
+      {h:'القسم', render:r => `<div class="ttl">${esc(r.name_ar)}</div><div class="sub">${esc(r.name_en)}</div>`},
+      {h:'الترتيب', render:r => r.sort}
+    ],
+    fields:[
+      {n:'name', t:'text', i18n:true, label:'اسم القسم', req:true},
+      {n:'key', t:'slug', from:'name_en', auto:true},
+      {n:'sort', t:'number', label:'الترتيب', def:0, hint:'الأصغر يظهر أولاً.'}
+    ]
+  },
+
+  tags: {
+    label:'الوسوم', icon:I.hash, table:'tags', perm:'tags',
+    desc:'قائمة الوسوم (Tags) الثابتة التي تُختار منها وسوم كل مقال',
+    order:[{col:'sort'},{col:'name_ar'}],
+    cols:[
+      {h:'الوسم', render:r => `<div class="ttl">#${esc(r.name_ar)}</div><div class="sub">${esc(r.name_en)}</div>`},
+      {h:'الترتيب', render:r => r.sort}
+    ],
+    fields:[
+      {n:'name', t:'text', i18n:true, label:'اسم الوسم', req:true},
+      {n:'slug', t:'slug', from:'name_en', auto:true},
+      {n:'sort', t:'number', label:'الترتيب', def:0}
+    ]
+  },
+
+  authors: {
+    label:'الكتّاب', icon:I.user, table:'authors', perm:'seo',
+    desc:'صفحات تعريف الكتّاب: تُربط بالمقالات وتراها محركات البحث، ولا تظهر في قائمة الموقع',
+    order:[{col:'sort'}],
+    cols:[
+      {h:'', render:r => r.avatar_url ? `<img class="thumb" style="border-radius:50%;width:44px" src="${esc(r.avatar_url)}">` : `<div class="nothumb">●</div>`},
+      {h:'الكاتب', render:r => `<div class="ttl">${esc(r.name_ar)}</div><div class="sub">${esc(r.role_ar || '')}</div>`},
+      {h:'الصفحة', render:r => r.slug ? `<a href="/author?u=${esc(r.slug)}" target="_blank" rel="noopener" dir="ltr">/author?u=${esc(r.slug)}</a>` : '—'}
+    ],
+    fields:[
+      {n:'name', t:'text', i18n:true, label:'الاسم', req:true},
+      {n:'slug', t:'slug', from:'name_en', auto:true},
+      {n:'role', t:'text', i18n:true, label:'المسمّى الوظيفي'},
+      {n:'bio', t:'textarea', i18n:true, label:'نبذة', rows:6},
+      {n:'avatar_url', t:'image', label:'الصورة الشخصية'},
+      {n:'links', t:'lines', label:'روابط حساباته', dir:'ltr', ph:'https://www.linkedin.com/in/…',
+       hint:'رابط في كل سطر (LinkedIn، IMDb، Behance…). تُضاف لجوجل لتأكيد هوية الكاتب.'},
+      {n:'sort', t:'number', label:'الترتيب', def:0}
+    ]
+  },
+
+  pages: {
+    label:'إعدادات الصفحات', icon:I.doc, table:'pages', pk:'key', perm:'seo', noadd:true, nodel:true,
+    desc:'عنوان ووصف وأسئلة شائعة لكل صفحة رئيسية في الموقع',
+    order:[{col:'sort'}],
+    cols:[
+      {h:'الصفحة', render:r => `<div class="ttl">${esc(r.label)}</div>`},
+      {h:'عنوان SEO', render:r => `<div class="sub">${esc(r.seo_title_ar || '— الافتراضي —')}</div>`},
+      {h:'الأسئلة', render:r => (r.faqs || []).length || '—'}
+    ],
+    fields:[
+      {n:'seo_title', t:'text', i18n:true, label:'عنوان SEO (Title)', count:60,
+       hint:'اتركه فارغاً لإبقاء العنوان الحالي. الأفضل ألا يزيد على 60 حرفاً.'},
+      {n:'seo_desc', t:'textarea', i18n:true, rows:3, label:'وصف SEO (Meta description)', count:160,
+       hint:'اتركه فارغاً لإبقاء الوصف الحالي. الأفضل بين 120 و160 حرفاً.'},
+      FAQS,
+      {n:'schema_extra', t:'code', label:'Schema Markup / أكواد إضافية',
+       hint:'اختياري: الصق كود JSON-LD كاملاً مع وسم &lt;script&gt;.'}
+    ]
+  },
+
+  media: { label:'الصور', icon:I.img, custom:'media', perm:'media',
+    desc:'كل صور الموقع في مكان واحد: العنوان والوصف ونص ALT، والاستبدال والحذف' },
 
   clients: {
     label:'العملاء', icon:I.user, table:'clients',
@@ -210,21 +317,42 @@ const SECTIONS = {
     ]
   },
 
-  settings: { label:'الإعدادات', icon:I.cog, custom:'settings',
+  settings: { label:'الإعدادات', icon:I.cog, custom:'settings', perm:'_owner',
     desc:'بيانات التواصل والروابط التي تظهر في كل صفحات الموقع' },
 
-  team: { label:'الفريق', icon:I.user, custom:'team',
-    desc:'من يدخل لوحة التحكم وصلاحية كل شخص' }
+  team: { label:'الفريق', icon:I.user, custom:'team', perm:'_owner',
+    desc:'من يدخل لوحة التحكم وصلاحية كل شخص' },
+
+  audit: { label:'سجل التعديلات', icon:I.clock, custom:'audit', perm:'_owner',
+    desc:'كل إضافة وتعديل وحذف في لوحة التحكم: من قام به ومتى' }
 };
 
 /* الصلاحيات: المالك يرى كل شيء. المحرر يرى الأقسام التي في perms فقط
    (projects و/أو posts) ويضيف ويعدّل بدون حذف.
    الحماية الفعلية في قاعدة البيانات (supabase/roles.sql و permissions.sql)؛ هنا نخفي ما لا يخصّه فقط. */
 let role = null, perms = [];
-const PERM_NAMES = { projects: 'إضافة المشاريع وتعديلها', posts: 'إضافة مقالات المدونة وتعديلها' };
-const allowed = k => role === 'owner' || perms.includes(k);
-const firstSection = () => role === 'owner' ? 'dash' : perms[0];
-const canDelete = () => role === 'owner';
+const PERM_NAMES = {
+  projects:   'المشاريع',
+  posts:      'المدونة',
+  services:   'الخدمات ومراحلها',
+  categories: 'تصنيفات المشاريع وأقسام المدونة',
+  tags:       'الوسوم (Tags)',
+  media:      'مكتبة الصور',
+  seo:        'إعدادات الصفحات والكتّاب (SEO)'
+};
+const PERM_DESC = {
+  projects:   'الأعمال التي تظهر في «أعمالنا» والصفحة الرئيسية',
+  posts:      'المقالات وإعدادات SEO والأسئلة الشائعة لكل مقال',
+  services:   'صفحات الخدمات وتفاصيلها وإعدادات SEO لكل خدمة',
+  categories: 'إضافة التصنيفات والأقسام وتعديلها',
+  tags:       'قائمة الوسوم الثابتة للمقالات',
+  media:      'نص ALT والعنوان والوصف لكل صورة، والاستبدال والحذف',
+  seo:        'عنوان ووصف وأسئلة الصفحات الرئيسية، وصفحات الكتّاب'
+};
+const permOf = k => (SECTIONS[k] && SECTIONS[k].perm) || k;
+const allowed = k => role === 'owner' || (permOf(k) !== '_owner' && perms.includes(permOf(k)) && k !== 'dash');
+const firstSection = () => role === 'owner' ? 'dash' : Object.keys(SECTIONS).find(allowed);
+const canDelete = k => allowed(k) && !(SECTIONS[k] || {}).nodel;
 
 /* ═══════════════════════════════════════════════════════════
    المصادقة
@@ -344,7 +472,7 @@ function go(k) {
     b.classList.toggle('on', b.dataset.k === k));
   $('#pTitle').textContent = s.label;
   $('#pSub').textContent = s.desc || '';
-  $('#pTools').innerHTML = (s.table && !s.readonly)
+  $('#pTools').innerHTML = (s.table && !s.readonly && !s.noadd)
     ? (k === 'projects' ? `<button class="btn ghost" id="impBtn">استيراد من فيديو</button>` : '') +
       `<button class="btn" id="addBtn">+ إضافة</button>` : '';
   if ($('#addBtn')) $('#addBtn').onclick = () => openForm(k, null);
@@ -353,6 +481,8 @@ function go(k) {
   if (s.custom === 'dash')      renderDash();
   else if (s.custom === 'settings') renderSettings();
   else if (s.custom === 'team')     renderTeam();
+  else if (s.custom === 'media')    renderMedia();
+  else if (s.custom === 'audit')    renderAudit();
   else                          renderList(k);
 }
 
@@ -362,7 +492,7 @@ function go(k) {
 const cache = {};
 async function lookup(table) {
   if (cache[table]) return cache[table];
-  const { data } = await sb.from(table).select('*').order('sort');
+  const { data } = await sb.from(table).select('*').order('sort').order('created_at', { ascending: false });
   cache[table] = data || [];
   return cache[table];
 }
@@ -403,7 +533,7 @@ async function renderList(k) {
         ${s.readonly
           ? `<button class="icbtn" data-a="view" title="عرض">${ico(I.eye,'')}</button>`
           : `<button class="icbtn" data-a="edit" title="تعديل">${ico(I.edit,'')}</button>`}
-        ${canDelete() ? `<button class="icbtn del" data-a="del" title="حذف">${ico(I.trash,'')}</button>` : ''}
+        ${canDelete(k) ? `<button class="icbtn del" data-a="del" title="حذف">${ico(I.trash,'')}</button>` : ''}
       </div></td></tr>`).join('')}</tbody></table></div>`;
 
   $('#view').querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
@@ -415,9 +545,10 @@ async function renderList(k) {
 }
 
 async function del(k, row) {
-  const name = row.title_ar || row.name_ar || row.name || 'هذا العنصر';
+  const name = row.title_ar || row.name_ar || row.name || row.label || 'هذا العنصر';
   if (!confirm(`حذف «${name}» نهائياً؟\nلا يمكن التراجع عن هذا الإجراء.`)) return;
-  const { error } = await sb.from(SECTIONS[k].table).delete().eq('id', row.id);
+  const pk = SECTIONS[k].pk || 'id';
+  const { error } = await sb.from(SECTIONS[k].table).delete().eq(pk, row[pk]);
   if (error) return toast('تعذّر الحذف: ' + error.message, 'bad');
   toast('تم الحذف'); delete cache[SECTIONS[k].table]; renderList(k);
 }
@@ -425,13 +556,15 @@ async function del(k, row) {
 /* ═══════════════════════════════════════════════════════════
    رفع الملفات
    ═══════════════════════════════════════════════════════════ */
-async function upload(file) {
+async function upload(file, register = true) {
   const ext  = (file.name.split('.').pop() || 'jpg').toLowerCase();
   const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error } = await sb.storage.from('media').upload(name, file,
     { cacheControl: '31536000', upsert: false });
   if (error) throw error;
-  return sb.storage.from('media').getPublicUrl(name).data.publicUrl;
+  const url = sb.storage.from('media').getPublicUrl(name).data.publicUrl;
+  if (register) await sb.from('media').insert({ url, path: name }).then(() => {}, () => {});
+  return url;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -440,11 +573,12 @@ async function upload(file) {
 let formState = {};
 
 function flat(fields) {
-  return fields.flatMap(f => f.g ? f.g : [f]);
+  return fields.flatMap(f => f.g ? f.g : f.box ? flat(f.fields) : [f]);
 }
 /* اسم العمود في قاعدة البيانات لكل لغة (keys يسمح بأسماء مخصّصة مثل client / client_en) */
-const keyOf  = (f, lang) => f.keys ? f.keys[lang] : f.i18n ? `${f.n}_${lang}` : f.n;
-const keysOf = f => f.i18n ? [keyOf(f, 'ar'), keyOf(f, 'en')] : [f.n];
+const keyOf  = (f, lang) => f.keys ? f.keys[lang] : (f.i18n && f.t !== 'rep') ? `${f.n}_${lang}` : f.n;
+const keysOf = f => (f.i18n && f.t !== 'rep') ? [keyOf(f, 'ar'), keyOf(f, 'en')] : [f.n];
+const optName = o => o.name_ar || o.title_ar || o.label || o.name || '';
 
 function fieldHTML(f, v, lang) {
   if (f.auto || f.t === 'hidden') return '';
@@ -454,8 +588,26 @@ function fieldHTML(f, v, lang) {
   const lbl  = `<label>${f.label}${f.req ? ' <span class="req">*</span>' : ''}</label>`;
   const hint = f.hint ? `<div class="hint">${f.hint}</div>` : '';
 
+  const cnt = f.count ? `<span class="cnt" data-cnt="${name}" data-max="${f.count}"></span>` : '';
   switch (f.t) {
+    case 'md':
+      return `<div class="field">${lbl}<div class="mdbar" data-md="${name}">${MD_TOOLS.map(([a, t, ic]) =>
+          `<button type="button" data-mda="${a}" title="${t}">${ic}</button>`).join('')}</div>
+        <textarea class="inp mdta" data-f="${name}" dir="${dir}" rows="${f.rows || 10}">${esc(val)}</textarea>
+        ${hint || '<div class="hint">## عنوان رئيسي · ### عنوان فرعي · **خط عريض** · - قائمة · > اقتباس · [نص](رابط)</div>'}</div>`;
+    case 'code':
+      return `<div class="field">${lbl}<textarea class="inp code" data-f="${name}" dir="ltr" rows="${f.rows || 6}"
+        spellcheck="false">${esc(val)}</textarea>${hint}</div>`;
+    case 'lines':
+      return `<div class="field">${lbl}<textarea class="inp" data-f="${name}" data-lines="1" dir="${dir}" rows="${f.rows || 3}"
+        placeholder="${f.ph || ''}">${esc((val || []).join('\n'))}</textarea>${hint}</div>`;
+    case 'rep':
+      return `<div class="field">${lbl}<div data-rep="${f.n}" data-l="${lang}">${repBox(f, lang)}</div>${hint}</div>`;
+    case 'multiref':
+      return `<div class="field">${lbl}<div data-mref="${f.n}">${mrefBox(f)}</div>${hint}</div>`;
     case 'textarea':
+      if (f.count) return `<div class="field">${lbl}<textarea class="inp" data-f="${name}" dir="${dir}"
+        rows="${f.rows || 4}" placeholder="${f.ph || ''}">${esc(val)}</textarea>${cnt}${hint}</div>`;
       return `<div class="field">${lbl}<textarea class="inp" data-f="${name}" dir="${dir}"
         rows="${f.rows || 4}" placeholder="${f.ph || ''}">${esc(val)}</textarea>${hint}</div>`;
     case 'bool':
@@ -468,11 +620,11 @@ function fieldHTML(f, v, lang) {
       return `<div class="field">${lbl}<input class="inp" type="date" data-f="${name}" dir="ltr"
         value="${val ? new Date(val).toISOString().slice(0,10) : ''}">${hint}</div>`;
     case 'ref':
-      return `<div class="field">${lbl}<select class="inp" data-f="${name}">
+      return `<div class="field">${lbl}<div class="selrow"><select class="inp" data-f="${name}">
         <option value="">— بدون —</option>
         ${(cache[f.ref] || []).map(o =>
-          `<option value="${o.id}" ${o.id === val ? 'selected' : ''}>${esc(o.name_ar)}</option>`).join('')}
-        </select>${hint}</div>`;
+          `<option value="${o.id}" ${o.id === val ? 'selected' : ''}>${esc(optName(o))}</option>`).join('')}
+        </select>${f.add ? `<button type="button" class="btn ghost sm" data-quick="${f.ref}" data-for="${name}" title="إضافة جديد">+</button>` : ''}</div>${hint}</div>`;
     case 'image':
       return `<div class="field">${lbl}<div data-img="${name}">${imgBox(name, val)}</div>${f.frames ? `
         <button type="button" class="btn ghost sm framesbtn" data-frames="${name}" data-src="${f.frames}">🎞 اختيار لقطة من الفيديو</button>
@@ -481,7 +633,7 @@ function fieldHTML(f, v, lang) {
       return `<div class="field">${lbl}<div data-gal="${name}">${galBox(name, val || [])}</div>${hint}</div>`;
     default:
       return `<div class="field">${lbl}<input class="inp" data-f="${name}" dir="${dir}"
-        value="${esc(val)}" placeholder="${f.ph || ''}">${hint}</div>`;
+        value="${esc(val)}" placeholder="${f.ph || ''}">${cnt}${hint}</div>`;
   }
 }
 
@@ -499,12 +651,80 @@ const galBox = (name, arr) =>
     `<div class="prev"><img src="${esc(u)}">
      <button type="button" class="rm" data-galrm="${name}" data-i="${i}">&times;</button></div>`).join('')}</div>`;
 
+/* ─────────── قوائم متكررة: الأسئلة الشائعة وبنود الخدمة ───────────
+   الأسئلة تُحفظ [{q_ar,a_ar,q_en,a_en}]، والبنود [[عربي, إنجليزي]] */
+const repGet = (f, it, k, lang) => f.pair ? (it[lang === 'ar' ? 0 : 1] || '') : (it[`${k}_${lang}`] || '');
+function repBox(f, lang) {
+  const arr = formState[f.n] || [];
+  const dir = lang === 'en' ? 'ltr' : 'rtl';
+  return `<div class="rep">${arr.map((it, i) => `<div class="repit">
+      <span class="repn">${i + 1}</span><div class="repf">${f.item.map(x => x.ta
+        ? `<textarea class="inp" rows="3" dir="${dir}" placeholder="${x.label}${lang === 'en' ? ' (English)' : ''}" data-ri="${i}" data-rk="${x.k}" data-rl="${lang}" data-rn="${f.n}">${esc(repGet(f, it, x.k, lang))}</textarea>`
+        : `<input class="inp" dir="${dir}" placeholder="${x.label}${lang === 'en' ? ' (English)' : ''}" data-ri="${i}" data-rk="${x.k}" data-rl="${lang}" data-rn="${f.n}" value="${esc(repGet(f, it, x.k, lang))}">`).join('')}</div>
+      <div class="repact">${i ? `<button type="button" class="icbtn" data-rup="${f.n}" data-i="${i}" title="لأعلى">↑</button>` : ''}
+      <button type="button" class="icbtn del" data-rdel="${f.n}" data-i="${i}" title="حذف">${ico(I.trash, '')}</button></div>
+    </div>`).join('')}</div>
+    <button type="button" class="btn ghost sm" data-radd="${f.n}">${f.add || '+ إضافة'}</button>`;
+}
+/* اختيار متعدد من قائمة (الوسوم، الأعمال ذات الصلة) */
+function mrefBox(f) {
+  const list = cache[f.ref] || [], key = f.val || 'id', sel = formState[f.n] || [];
+  const byKey = v => list.find(o => o[key] === v);
+  return `<div class="chips">${sel.map(v => `<span class="chip">${esc(optName(byKey(v) || {}) || v)}
+      <button type="button" data-mrm="${f.n}" data-v="${esc(v)}" aria-label="إزالة">&times;</button></span>`).join('') || '<span class="sub">لم يُختر شيء بعد</span>'}</div>
+    <div class="selrow"><select class="inp" data-madd="${f.n}"><option value="">— اختر لإضافته —</option>
+      ${list.filter(o => !sel.includes(o[key])).map(o => `<option value="${esc(o[key])}">${esc(optName(o))}</option>`).join('')}</select>
+      ${f.add ? `<button type="button" class="btn ghost sm" data-quick="${f.ref}" data-mfor="${f.n}" title="إضافة جديد">+</button>` : ''}</div>`;
+}
+/* شريط أدوات محرر المقال (Markdown) */
+const MD_TOOLS = [
+  ['b', 'خط عريض', '<b>B</b>'], ['h2', 'عنوان رئيسي', 'H2'], ['h3', 'عنوان فرعي', 'H3'],
+  ['ul', 'قائمة نقطية', '•≡'], ['ol', 'قائمة مرقّمة', '1≡'], ['q', 'اقتباس', '❝'],
+  ['link', 'رابط', '🔗'], ['img', 'إدراج صورة', '🖼'], ['tbl', 'جدول', '▦']
+];
+function mdApply(ta, a) {
+  const s0 = ta.selectionStart, s1 = ta.selectionEnd, v = ta.value, selT = v.slice(s0, s1);
+  const lineStart = v.lastIndexOf('\n', s0 - 1) + 1;
+  const put = (txt, from = s0, to = s1, cur) => {
+    ta.value = v.slice(0, from) + txt + v.slice(to);
+    const c = cur ?? from + txt.length; ta.focus(); ta.setSelectionRange(c, c);
+    ta.dispatchEvent(new Event('input'));
+  };
+  const prefix = p => {
+    const block = v.slice(lineStart, s1);
+    put(block.split('\n').map((l, i) => (p === '1. ' ? `${i + 1}. ` : p) + l.replace(/^(#{2,3} |[-*] |\d+[.)] |> )/, '')).join('\n'), lineStart, s1);
+  };
+  if (a === 'b') return put(`**${selT || 'نص عريض'}**`);
+  if (a === 'h2') return prefix('## ');
+  if (a === 'h3') return prefix('### ');
+  if (a === 'ul') return prefix('- ');
+  if (a === 'ol') return prefix('1. ');
+  if (a === 'q') return prefix('> ');
+  if (a === 'link') {
+    const u = prompt('الرابط (يبدأ بـ https:// أو / لصفحة داخل الموقع):', 'https://');
+    if (u && u !== 'https://') put(`[${selT || 'نص الرابط'}](${u.trim()})`);
+    return;
+  }
+  if (a === 'tbl') return put(`\n| العمود الأول | العمود الثاني |\n| --- | --- |\n| … | … |\n`);
+  if (a === 'img') {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+    i.onchange = async () => {
+      if (!i.files[0]) return;
+      try { toast('جاري رفع الصورة…'); const url = await upload(i.files[0]);
+        const alt = prompt('وصف الصورة (ALT) لمحركات البحث:', '') || '';
+        put(`\n![${alt}](${url})\n`, ta.selectionStart, ta.selectionEnd);
+      } catch (e) { toast('تعذّر الرفع: ' + e.message, 'bad'); }
+    };
+    i.click();
+  }
+}
+
 async function openForm(k, row) {
   const s = SECTIONS[k];
   // تحميل القوائم المرجعية
-  for (const f of flat(s.fields)) if (f.t === 'ref') await lookup(f.ref);
+  for (const f of flat(s.fields)) if (f.t === 'ref' || f.t === 'multiref') await lookup(f.ref);
 
-  formState = { ...(row || {}) };
+  formState = JSON.parse(JSON.stringify(row || {}));
   if (!row) flat(s.fields).forEach(f => {
     if (f.def !== undefined) formState[f.n] = f.def;
   });
@@ -518,7 +738,7 @@ async function openForm(k, row) {
     : s.fields.map(f => grp(f, formState, 'ar')).join('');
 
   $('#mTitle').textContent = (row ? 'تعديل: ' : 'إضافة ') +
-    (row ? (row.title_ar || row.name_ar || row.name || '') : s.label.replace(/^ال/, ''));
+    (row ? (row.title_ar || row.name_ar || row.name || row.label || '') : s.label.replace(/^ال/, ''));
   $('#mBody').innerHTML = body;
   $('#modal').classList.add('on');
   wire(k);
@@ -527,12 +747,18 @@ async function openForm(k, row) {
 
 /* يرسم مجموعة أو حقلاً مفرداً، ويُخفي الحقول غير المتعلقة باللغة في لسان english */
 function grp(f, v, lang) {
+  if (f.box) {
+    const inner = f.fields.map(x => grp(x, v, lang)).join('');
+    if (!inner) return '';
+    const has = f.fields.some(x => keysOf(x).some(key => String(v[key] ?? '').trim()));
+    return `<details class="fbox"${has ? ' open' : ''}><summary>${f.box}</summary><div class="fboxin">${inner}</div></details>`;
+  }
   if (f.g) {
     const items = lang === 'en' ? f.g.filter(x => x.i18n) : f.g;
     if (!items.length) return '';
     return `<div class="row c${items.length}">${items.map(x => fieldHTML(x, v, lang)).join('')}</div>`;
   }
-  if (lang === 'en' && !f.i18n) return '';
+  if (lang === 'en' && !f.i18n && f.t !== 'rep') return '';
   return fieldHTML(f, v, lang);
 }
 
@@ -548,10 +774,15 @@ function wire(k) {
     const h = () => {
       formState[el.dataset.f] = el.type === 'checkbox' ? el.checked
         : el.type === 'number' ? (el.value === '' ? null : +el.value)
+        : el.dataset.lines ? el.value.split('\n').map(x => x.trim()).filter(Boolean)
         : el.value;
+      const c = M.querySelector(`[data-cnt="${el.dataset.f}"]`);
+      if (c) { const n = el.value.length, mx = +c.dataset.max; c.textContent = `${n} / ${mx}`; c.classList.toggle('over', n > mx); }
     };
     el.addEventListener('input', h); el.addEventListener('change', h);
+    if (M.querySelector(`[data-cnt="${el.dataset.f}"]`)) h();
   });
+  wireExtras(k);
 
   // توليد المعرّف تلقائياً
   const s = SECTIONS[k];
@@ -593,6 +824,55 @@ function wire(k) {
     const n = b.dataset.galrm;
     formState[n] = (formState[n] || []).filter((_, i) => i !== +b.dataset.i);
     b.closest(`[data-gal="${n}"]`).innerHTML = galBox(n, formState[n]); wire(k);
+  });
+}
+
+function wireExtras(k) {
+  const M = $('#mBody'), s = SECTIONS[k], fld = n => flat(s.fields).find(f => f.n === n);
+  const redrawRep = n => M.querySelectorAll(`[data-rep="${n}"]`).forEach(b => { b.innerHTML = repBox(fld(n), b.dataset.l); });
+  const redrawM = n => M.querySelectorAll(`[data-mref="${n}"]`).forEach(b => { b.innerHTML = mrefBox(fld(n)); });
+  M.querySelectorAll('[data-rn]').forEach(el => el.oninput = () => {
+    const f = fld(el.dataset.rn), arr = formState[f.n] = formState[f.n] || [], i = +el.dataset.ri;
+    if (f.pair) { const p = arr[i] = arr[i] || ['', '']; p[el.dataset.rl === 'ar' ? 0 : 1] = el.value; }
+    else (arr[i] = arr[i] || {})[`${el.dataset.rk}_${el.dataset.rl}`] = el.value;
+  });
+  M.querySelectorAll('[data-radd]').forEach(b => b.onclick = () => {
+    const f = fld(b.dataset.radd);
+    (formState[f.n] = formState[f.n] || []).push(f.pair ? ['', ''] : {});
+    redrawRep(f.n); wire(k);
+    const box = b.closest('[data-rep]'); box.querySelector('.repit:last-child input, .repit:last-child textarea')?.focus();
+  });
+  M.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => {
+    const n = b.dataset.rdel; formState[n].splice(+b.dataset.i, 1); redrawRep(n); wire(k);
+  });
+  M.querySelectorAll('[data-rup]').forEach(b => b.onclick = () => {
+    const n = b.dataset.rup, i = +b.dataset.i, a = formState[n]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; redrawRep(n); wire(k);
+  });
+  M.querySelectorAll('[data-madd]').forEach(sel => sel.onchange = () => {
+    if (!sel.value) return; const n = sel.dataset.madd;
+    (formState[n] = formState[n] || []).push(sel.value); redrawM(n); wire(k);
+  });
+  M.querySelectorAll('[data-mrm]').forEach(b => b.onclick = () => {
+    const n = b.dataset.mrm; formState[n] = (formState[n] || []).filter(v => v !== b.dataset.v); redrawM(n); wire(k);
+  });
+  // إضافة قسم أو وسم جديد من داخل النموذج مباشرة
+  M.querySelectorAll('[data-quick]').forEach(b => b.onclick = async () => {
+    const t = b.dataset.quick;
+    const ar = (prompt('الاسم بالعربية:') || '').trim(); if (!ar) return;
+    const en = (prompt('الاسم بالإنجليزية:') || '').trim();
+    const keyCol = t === 'blog_categories' ? 'key' : 'slug';
+    const row = { name_ar: ar, name_en: en || null, [keyCol]: (slugify(en || ar) || 'x') + '-' + Date.now().toString(36).slice(-3) };
+    const { data, error } = await sb.from(t).insert(row).select().single();
+    if (error) return toast('تعذّرت الإضافة: ' + error.message, 'bad');
+    delete cache[t]; await lookup(t);
+    if (b.dataset.mfor) { const n = b.dataset.mfor; (formState[n] = formState[n] || []).push(data.id); redrawM(n); }
+    else { formState[b.dataset.for] = data.id;
+      const fdef = flat(s.fields).find(f => f.n === b.dataset.for);
+      b.closest('.field').outerHTML = fieldHTML(fdef, formState, 'ar'); }
+    wire(k); toast(`تمت إضافة «${ar}»`);
+  });
+  M.querySelectorAll('[data-mda]').forEach(b => b.onclick = () => {
+    const ta = b.closest('.field').querySelector('textarea'); mdApply(ta, b.dataset.mda);
   });
 }
 
@@ -643,7 +923,9 @@ async function save(k, row, skipEn = false) {
       if (f.t === 'bool')   v = !!v;
       if (f.t === 'number' && v === '') v = null;
       if (f.t === 'ref' && !v) v = null;
-      if (f.t === 'gallery') v = v || [];
+      if (f.t === 'gallery' || f.t === 'multiref' || f.t === 'lines') v = v || [];
+      if (f.t === 'rep') v = (v || []).filter(it => f.pair ? (it[0] || it[1] || '').trim()
+        : Object.values(it).some(x => String(x || '').trim()));
       payload[key] = v === undefined ? null : v;
     });
   });
@@ -656,7 +938,12 @@ async function save(k, row, skipEn = false) {
     if (!f.i18n && !filled(f.n)) return toast(`الحقل «${f.label}» مطلوب.`, 'bad');
   }
   // تنبيه: حقول مكتوبة بالعربي وناقصة بالإنجليزي
-  const missing = flat(s.fields).filter(f => f.i18n && !f.req && filled(keyOf(f, 'ar')) && !filled(keyOf(f, 'en')));
+  const missing = flat(s.fields).filter(f => f.i18n && f.t !== 'rep' && !f.req && filled(keyOf(f, 'ar')) && !filled(keyOf(f, 'en')));
+  // الأسئلة الشائعة: سؤال بلا إجابة أو العكس
+  for (const f of flat(s.fields).filter(f => f.t === 'rep' && !f.pair)) {
+    const bad = (payload[f.n] || []).findIndex(it => !!(it.q_ar || '').trim() !== !!(it.a_ar || '').trim());
+    if (bad >= 0) { showLang('ar'); return toast(`«${f.label}»: السؤال رقم ${bad + 1} ينقصه سؤال أو إجابة.`, 'bad'); }
+  }
   if (missing.length && !skipEn) {
     const names = missing.map(f => `«${f.label}»`).join('، ');
     $('#mBody').insertAdjacentHTML('afterbegin', `<div class="enwarn" id="enWarn">
@@ -670,7 +957,7 @@ async function save(k, row, skipEn = false) {
   }
   // المعرّف في الرابط: يُولَّد من العنوان الإنجليزي عند الإضافة، ويبقى ثابتاً بعدها حتى لا تتعطّل الروابط
   for (const f of flat(s.fields).filter(f => f.auto)) {
-    if (filled(f.n)) continue;
+    if (filled(f.n) || row) { if (row) delete payload[f.n]; if (row || filled(f.n)) continue; }
     const base = slugify(payload[f.from]) || slugify(payload[f.from.replace(/_en$/, '_ar')]) || `item-${Date.now().toString(36)}`;
     const { data: taken } = await sb.from(s.table).select(f.n).like(f.n, `${base}%`);
     const used = new Set((taken || []).map(r => r[f.n]));
@@ -681,7 +968,7 @@ async function save(k, row, skipEn = false) {
 
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
   const { error } = row
-    ? await sb.from(s.table).update(payload).eq('id', row.id)
+    ? await sb.from(s.table).update(payload).eq(s.pk || 'id', row[s.pk || 'id'])
     : await sb.from(s.table).insert(payload);
   btn.disabled = false; btn.textContent = 'حفظ';
 
@@ -867,11 +1154,10 @@ async function renderTeam() {
       <p class="sub" style="margin-bottom:14px">اكتب بريده واختر صلاحياته. إن لم يكن له حساب تصله دعوة على بريده فيها رابط لتعيين كلمة المرور والدخول.</p>
       <div class="field"><label>البريد الإلكتروني</label><input class="inp" id="tmEmail" type="email" dir="ltr"></div>
       <div class="field"><label>الصلاحيات</label>
-        ${opt('full', 'صلاحيات كاملة', 'كل أقسام لوحة التحكم، بما فيها الحذف والرسائل والإعدادات والفريق')}
+        ${opt('full', 'صلاحيات كاملة', 'كل أقسام لوحة التحكم، بما فيها الرسائل والإعدادات والفريق وسجل التعديلات')}
         <div style="border-top:1px solid rgba(255,255,255,.08);margin:4px 0"></div>
-        ${opt('projects', PERM_NAMES.projects, 'يرى قسم المشاريع فقط، ويضيف ويعدّل بدون حذف')}
-        ${opt('posts', PERM_NAMES.posts, 'يرى قسم المدونة فقط، ويضيف ويعدّل بدون حذف')}
-        <p class="sub">يمكن اختيار المشاريع وحدها، أو المدونة وحدها، أو الاثنتين معاً.</p>
+        ${Object.keys(PERM_NAMES).map(p => opt(p, PERM_NAMES[p], PERM_DESC[p])).join('')}
+        <p class="sub">اختر قسماً أو أكثر. صاحب الصلاحية يضيف ويعدّل ويحذف داخل أقسامه فقط، وكل ما يفعله يظهر لك في «سجل التعديلات».</p>
       </div>
       <div style="display:flex;gap:8px;margin-top:12px">
         <button class="btn" id="tmAdd">إضافة</button>
@@ -890,12 +1176,13 @@ async function renderTeam() {
 
   const V = $('#view'), box = p => V.querySelector(`[data-p="${p}"]`);
   // «كاملة» تلغي الاختيارات الجزئية والعكس
-  box('full').onchange = () => { if (box('full').checked) { box('projects').checked = box('posts').checked = false; } };
-  ['projects','posts'].forEach(p => box(p).onchange = () => { if (box(p).checked) box('full').checked = false; });
+  const PK = Object.keys(PERM_NAMES);
+  box('full').onchange = () => { if (box('full').checked) PK.forEach(p => box(p).checked = false); };
+  PK.forEach(p => box(p).onchange = () => { if (box(p).checked) box('full').checked = false; });
 
   const reset = () => {
     $('#tmEmail').value = ''; $('#tmEmail').disabled = false;
-    ['full','projects','posts'].forEach(p => box(p).checked = false);
+    ['full', ...PK].forEach(p => box(p).checked = false);
     $('#tmHead').textContent = 'إضافة شخص'; $('#tmAdd').textContent = 'إضافة'; $('#tmReset').style.display = 'none';
   };
   $('#tmReset').onclick = reset;
@@ -904,7 +1191,7 @@ async function renderTeam() {
     const email = $('#tmEmail').value.trim();
     if (!email) return toast('اكتب البريد الإلكتروني.', 'bad');
     const full = box('full').checked;
-    const ps = ['projects','posts'].filter(p => box(p).checked);
+    const ps = PK.filter(p => box(p).checked);
     if (!full && !ps.length) return toast('اختر صلاحية واحدة على الأقل.', 'bad');
     const { data: res, error } = await sb.rpc('team_add',
       { p_email: email, p_role: full ? 'owner' : 'editor', p_perms: ps });
@@ -933,7 +1220,7 @@ async function renderTeam() {
     const m = data[+b.dataset.e];
     $('#tmEmail').value = m.email; $('#tmEmail').disabled = true;
     box('full').checked = m.role === 'owner';
-    ['projects','posts'].forEach(p => box(p).checked = m.role !== 'owner' && (m.perms || []).includes(p));
+    PK.forEach(p => box(p).checked = m.role !== 'owner' && (m.perms || []).includes(p));
     $('#tmHead').textContent = 'تعديل صلاحيات ' + m.email;
     $('#tmAdd').textContent = 'حفظ'; $('#tmReset').style.display = '';
     $('#tmEmail').scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -945,6 +1232,176 @@ async function renderTeam() {
     if (error) return toast('تعذّرت الإزالة: ' + error.message, 'bad');
     toast('تمت الإزالة'); renderTeam();
   });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   مكتبة الصور
+   ═══════════════════════════════════════════════════════════ */
+const fileName = u => decodeURIComponent(String(u).split('?')[0].split('/').pop() || '');
+const storagePath = u => { const m = String(u).match(/\/storage\/v1\/object\/public\/media\/(.+)$/); return m ? decodeURIComponent(m[1]) : null; };
+let mediaRows = [], mediaFilter = '';
+
+/* يضيف للمكتبة أي صورة مستخدمة في الموقع وليست مسجّلة بعد */
+async function mediaSync() {
+  const urls = new Set();
+  const add = u => { if (u && typeof u === 'string' && /\.(jpe?g|png|webp|gif|avif|svg)(\?|$)/i.test(u)) urls.add(u); };
+  const q = (t, c) => sb.from(t).select(c).then(r => r.data || []);
+  const [pr, po, sv, cl, au, st] = await Promise.all([
+    q('projects', 'cover_url,gallery'), q('posts', 'cover_url,body_ar,body_en'), q('services', 'cover_url'),
+    q('clients', 'logo_url'), q('authors', 'avatar_url'), q('settings', 'key,value')]);
+  pr.forEach(r => { add(r.cover_url); (r.gallery || []).forEach(add); });
+  po.forEach(r => { add(r.cover_url); [r.body_ar, r.body_en].forEach(b => (String(b || '').match(/!\[[^\]]*\]\(([^)\s]+)\)/g) || [])
+    .forEach(m => add(m.replace(/^.*\(|\)$/g, '')))); });
+  sv.forEach(r => add(r.cover_url)); cl.forEach(r => add(r.logo_url)); au.forEach(r => add(r.avatar_url));
+  st.forEach(r => Object.values(r.value || {}).forEach(add));
+  for (const folder of ['', 'covers']) {
+    const { data } = await sb.storage.from('media').list(folder, { limit: 1000 });
+    (data || []).filter(o => o.id).forEach(o => add(sb.storage.from('media').getPublicUrl((folder ? folder + '/' : '') + o.name).data.publicUrl));
+  }
+  const { data: have } = await sb.from('media').select('url');
+  const known = new Set((have || []).map(r => r.url));
+  const rows = [...urls].filter(u => !known.has(u)).map(url => ({ url, path: storagePath(url) }));
+  if (rows.length) await sb.from('media').upsert(rows, { onConflict: 'url', ignoreDuplicates: true });
+}
+
+async function renderMedia() {
+  $('#pTools').innerHTML = `<button class="btn" id="mUp">+ رفع صور</button>`;
+  $('#mUp').onclick = () => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true;
+    i.onchange = async () => {
+      for (const f of i.files) { try { await upload(f); } catch (e) { toast('تعذّر رفع ' + f.name + ': ' + e.message, 'bad'); } }
+      toast(`تم رفع ${i.files.length} صورة`); setTimeout(renderMedia, 400);
+    };
+    i.click();
+  };
+  try { await mediaSync(); } catch {}
+  const { data, error } = await sb.from('media').select('*').order('created_at', { ascending: false });
+  if (error) { $('#view').innerHTML = `<div class="empty">تعذّر الجلب: ${esc(error.message)}</div>`; return; }
+  mediaRows = data || [];
+  const noAlt = mediaRows.filter(r => !r.alt_ar).length;
+  $('#view').innerHTML = `
+    <div class="mtools">
+      <input class="inp" id="mq" placeholder="ابحث باسم الملف أو العنوان أو الوصف…" value="${esc(mediaFilter)}">
+      <label class="chk"><input type="checkbox" id="mNoAlt"><span>بدون نص ALT فقط (${noAlt})</span></label>
+    </div>
+    <div class="mgrid" id="mgrid"></div>`;
+  const draw = () => {
+    const q = mediaFilter.trim().toLowerCase(), onlyNo = $('#mNoAlt').checked;
+    const list = mediaRows.filter(r => (!onlyNo || !r.alt_ar) &&
+      (!q || [fileName(r.url), r.title, r.alt_ar, r.alt_en, r.description].some(x => String(x || '').toLowerCase().includes(q))));
+    $('#mgrid').innerHTML = list.map(r => `<button type="button" class="mcard" data-id="${r.id}">
+        <span class="mimg"><img src="${esc(r.url)}" loading="lazy" alt=""></span>
+        <span class="mname" dir="ltr">${esc(fileName(r.url))}</span>
+        <span class="mmeta">${r.alt_ar ? '<span class="pill on">ALT ✓</span>' : '<span class="pill off">بدون ALT</span>'}${r.path ? '' : ' <span class="pill off" title="صورة من ملفات الموقع">ثابتة</span>'}</span>
+      </button>`).join('') || '<div class="empty">لا توجد صور مطابقة.</div>';
+    $('#mgrid').querySelectorAll('[data-id]').forEach(b => b.onclick = () => openMedia(mediaRows.find(r => r.id === b.dataset.id)));
+  };
+  $('#mq').oninput = e => { mediaFilter = e.target.value; draw(); };
+  $('#mNoAlt').onchange = draw;
+  const c = $('#c-media'); if (c) { c.textContent = mediaRows.length; c.style.display = mediaRows.length ? '' : 'none'; }
+  draw();
+}
+
+async function openMedia(r) {
+  $('#mTitle').textContent = fileName(r.url);
+  $('#mBody').innerHTML = `<div class="mprev"><img src="${esc(r.url)}" alt=""></div>
+    <div class="hint" dir="ltr" style="text-align:left;word-break:break-all;margin-bottom:14px">${esc(r.url)}</div>
+    <div class="field"><label>عنوان الصورة (Title)</label><input class="inp" id="mdT" value="${esc(r.title)}"><div class="hint">يظهر عند المرور على الصورة.</div></div>
+    <div class="row c2">
+      <div class="field"><label>نص ALT بالعربية</label><input class="inp" id="mdA" value="${esc(r.alt_ar)}"></div>
+      <div class="field"><label>ALT text (English)</label><input class="inp" id="mdE" dir="ltr" value="${esc(r.alt_en)}"></div>
+    </div>
+    <div class="hint" style="margin:-8px 0 14px">نص ALT يصف محتوى الصورة لمحركات البحث وقارئات الشاشة، ويُطبَّق تلقائياً في كل مكان تظهر فيه الصورة على الموقع.</div>
+    <div class="field"><label>الوصف (Description)</label><textarea class="inp" id="mdD" rows="3">${esc(r.description)}</textarea></div>
+    <div class="field"><label>مستخدمة في</label><div id="mdU" class="sub"><span class="spin"></span></div></div>
+    <div class="macts">
+      <button type="button" class="btn ghost" id="mdRep">استبدال الصورة</button>
+      <button type="button" class="btn ghost danger" id="mdDel">حذف الصورة</button>
+    </div>`;
+  $('#modal').classList.add('on');
+  const { data: uses } = await sb.rpc('media_usage', { p_url: r.url });
+  $('#mdU').innerHTML = (uses && uses.length)
+    ? uses.map(u => `<span class="chip">${esc(u.kind)}: ${esc(u.title)}</span>`).join(' ')
+    : 'غير مستخدمة حالياً في أي مشروع أو مقال أو خدمة.';
+  $('#mSave').textContent = 'حفظ';
+  $('#mSave').onclick = async () => {
+    const { error } = await sb.from('media').update({ title: $('#mdT').value.trim() || null, alt_ar: $('#mdA').value.trim() || null,
+      alt_en: $('#mdE').value.trim() || null, description: $('#mdD').value.trim() || null, updated_at: new Date().toISOString() }).eq('id', r.id);
+    if (error) return toast('تعذّر الحفظ: ' + error.message, 'bad');
+    toast('تم الحفظ'); closeModal(); renderMedia();
+  };
+  $('#mdRep').onclick = () => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+    i.onchange = async () => {
+      const f = i.files[0]; if (!f) return;
+      const b = $('#mdRep'); b.disabled = true; b.innerHTML = '<span class="spin"></span> جاري الاستبدال…';
+      try {
+        const url = await upload(f, false);   // سجل الصورة القديمة ينتقل للجديدة ببياناته (ALT والعنوان)
+        const { data: n, error } = await sb.rpc('media_replace', { p_old: r.url, p_new: url });
+        if (error) throw error;
+        await sb.from('media').update({ path: storagePath(url) }).eq('url', url);
+        if (r.path) await sb.storage.from('media').remove([r.path]);
+        toast(`تم استبدال الصورة${n ? ` في ${n} مكان` : ''}`); closeModal(); renderMedia();
+      } catch (e) { toast('تعذّر الاستبدال: ' + e.message, 'bad'); b.disabled = false; b.textContent = 'استبدال الصورة'; }
+    };
+    i.click();
+  };
+  $('#mdDel').onclick = async () => {
+    if (uses && uses.length) return toast('الصورة مستخدمة في: ' + uses.map(u => u.title).join('، ') + '. استبدلها أو أزلها من هناك أولاً.', 'bad');
+    if (!confirm(`حذف «${fileName(r.url)}» نهائياً؟\nلا يمكن التراجع عن هذا الإجراء.`)) return;
+    if (r.path) { const { error } = await sb.storage.from('media').remove([r.path]); if (error) return toast('تعذّر الحذف: ' + error.message, 'bad'); }
+    const { error } = await sb.from('media').delete().eq('id', r.id);
+    if (error) return toast('تعذّر الحذف: ' + error.message, 'bad');
+    toast('تم حذف الصورة'); closeModal(); renderMedia();
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════
+   سجل التعديلات (للمالك فقط)
+   ═══════════════════════════════════════════════════════════ */
+const TBL_NAMES = { projects:'المشاريع', posts:'المدونة', services:'الخدمات', service_phases:'مراحل الإنتاج',
+  categories:'التصنيفات', blog_categories:'أقسام المدونة', tags:'الوسوم', authors:'الكتّاب', pages:'إعدادات الصفحات',
+  media:'الصور', clients:'العملاء', settings:'الإعدادات', team:'الفريق' };
+const ACT = { insert:['إضافة','on'], update:['تعديل','new'], delete:['حذف','del'] };
+let auditRows = [];
+async function renderAudit() {
+  const { data, error } = await sb.from('audit_log').select('*').order('at', { ascending: false }).limit(300);
+  if (error) { $('#view').innerHTML = `<div class="empty">تعذّر الجلب: ${esc(error.message)}</div>`; return; }
+  auditRows = data || [];
+  const who = [...new Set(auditRows.map(r => r.email || '—'))];
+  $('#view').innerHTML = `<div class="mtools">
+      <select class="inp" id="auW"><option value="">كل الأشخاص</option>${who.map(w => `<option>${esc(w)}</option>`).join('')}</select>
+      <select class="inp" id="auA"><option value="">كل العمليات</option>${Object.entries(ACT).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select>
+      <select class="inp" id="auT"><option value="">كل الأقسام</option>${Object.entries(TBL_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+    </div><div class="tbl-wrap" id="auBox"></div>`;
+  const draw = () => {
+    const W = $('#auW').value, A = $('#auA').value, T = $('#auT').value;
+    const list = auditRows.filter(r => (!W || (r.email || '—') === W) && (!A || r.action === A) && (!T || r.tbl === T));
+    $('#auBox').innerHTML = list.length ? `<table><thead><tr><th>الوقت</th><th>الشخص</th><th>العملية</th><th>القسم</th><th>العنصر</th><th>ما تغيّر</th></tr></thead>
+      <tbody>${list.map(r => `<tr data-id="${r.id}" style="cursor:pointer">
+        <td class="sub" style="white-space:nowrap">${new Date(r.at).toLocaleString('ar-EG', { dateStyle:'medium', timeStyle:'short' })}</td>
+        <td dir="ltr" style="text-align:right">${esc(r.email || '—')}</td>
+        <td><span class="pill ${ACT[r.action]?.[1] || ''}">${ACT[r.action]?.[0] || r.action}</span></td>
+        <td>${esc(TBL_NAMES[r.tbl] || r.tbl)}</td>
+        <td><div class="ttl">${esc(String(r.title || '').slice(0, 60))}</div></td>
+        <td class="sub" dir="ltr" style="text-align:right">${esc((r.changed || []).join(', ').slice(0, 60))}</td>
+      </tr>`).join('')}</tbody></table>` : '<div class="empty">لا توجد عمليات مسجّلة بعد.</div>';
+    $('#auBox').querySelectorAll('[data-id]').forEach(tr => tr.onclick = () => auditView(auditRows.find(r => r.id == tr.dataset.id)));
+  };
+  ['auW', 'auA', 'auT'].forEach(id => $('#' + id).onchange = draw);
+  draw();
+}
+function auditView(r) {
+  const fmt = v => v == null ? '—' : typeof v === 'object' ? JSON.stringify(v, null, 1) : String(v);
+  const keys = r.action === 'update' ? (r.changed || []) : Object.keys(r.new_row || r.old_row || {}).filter(k => !['id', 'created_at', 'updated_at'].includes(k));
+  $('#mTitle').textContent = `${ACT[r.action]?.[0] || r.action}: ${r.title || ''}`;
+  $('#mBody').innerHTML = `<div class="hint" style="margin-bottom:14px">${esc(r.email || '—')} · ${new Date(r.at).toLocaleString('ar-EG')} · ${esc(TBL_NAMES[r.tbl] || r.tbl)}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>الحقل</th>${r.action !== 'insert' ? '<th>قبل</th>' : ''}${r.action !== 'delete' ? '<th>بعد</th>' : ''}</tr></thead><tbody>
+    ${keys.map(k => `<tr><td dir="ltr" style="text-align:right">${esc(k)}</td>
+      ${r.action !== 'insert' ? `<td><div class="adiff">${esc(fmt((r.old_row || {})[k]).slice(0, 600))}</div></td>` : ''}
+      ${r.action !== 'delete' ? `<td><div class="adiff">${esc(fmt((r.new_row || {})[k]).slice(0, 600))}</div></td>` : ''}</tr>`).join('')}
+    </tbody></table></div>`;
+  $('#modal').classList.add('on'); $('#mSave').style.display = 'none';
 }
 
 /* ═══════════════════════════════════════════════════════════
