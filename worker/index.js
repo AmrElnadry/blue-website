@@ -26,7 +26,8 @@ export default {
     // نسخة www وأي رابط قديم (.html أو /index أو شَرطة في الآخر) → تحويل دائم 301 للرابط الأساسي
     if (url.hostname.startsWith("www.")) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
     if (req.method === "GET" || req.method === "HEAD") {
-      if (url.pathname === "/sitemap.xml") return sitemap(ctx);
+      const sm = /^\/(?:(page|service|project|post|author)-)?sitemap\.xml$/.exec(url.pathname);
+      if (sm) return sitemap(sm[1], ctx);
       const to = cleanPath(url.pathname);
       if (to) { const [p, q] = to.split("?"); url.pathname = p; if (q) url.search = "?" + q; return Response.redirect(url.toString(), 301); }
     }
@@ -167,27 +168,39 @@ function cleanPath(p) {
   return n !== p && !/\.[a-z0-9]+$/i.test(n) ? n : null;
 }
 
-/* ─────────── خريطة الموقع (تتحدّث تلقائياً من لوحة التحكم) ─────────── */
-async function sitemap(ctx) {
-  const [sv, po, pr, au] = await Promise.all([
-    sb("services?published=eq.true&select=slug&order=sort", ctx),
-    sb("posts?published=eq.true&select=slug,published_at,created_at&order=published_at.desc", ctx),
-    sb("projects?published=eq.true&select=slug,updated_at&order=sort", ctx),
-    sb("authors?select=slug,created_at", ctx),
-  ].map((p) => p.catch(() => null)));
-  const day = (d) => (d ? String(d).slice(0, 10) : "");
-  const urls = [
-    ["/", "", "1.0"], ["/about", "", "0.8"], ["/services", "", "0.9"], ["/portfolio", "", "0.9"],
-    ["/blog", "", "0.8"], ["/contact", "", "0.7"], ["/reel", "", "0.6"],
-    ...(sv || []).map((r) => [`/service?s=${enc(r.slug)}`, "", "0.8"]),
-    ...(pr || []).map((r) => [`/project?w=${enc(r.slug)}`, day(r.updated_at), "0.7"]),
-    ...(po || []).map((r) => [`/article?a=${enc(r.slug)}`, day(r.published_at || r.created_at), "0.7"]),
-    ...(au || []).map((r) => [`/author?u=${enc(r.slug)}`, "", "0.4"]),
-  ];
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+/* ─────────── خريطة الموقع (تتحدّث تلقائياً من لوحة التحكم) ───────────
+   /sitemap.xml فهرس يشاور على ملف لكل نوع محتوى */
+const SITEMAPS = ["page", "service", "project", "post", "author"];
+const day = (d) => (d ? String(d).slice(0, 10) : "");
+async function sitemapUrls(kind, ctx) {
+  const q = (p) => sb(p, ctx).catch(() => null).then((r) => r || []);
+  if (kind === "page") return [["/", "", "1.0"], ["/about", "", "0.8"], ["/services", "", "0.9"], ["/portfolio", "", "0.9"],
+    ["/blog", "", "0.8"], ["/contact", "", "0.7"], ["/reel", "", "0.6"]];
+  if (kind === "service") return (await q("services?published=eq.true&select=slug&order=sort"))
+    .map((r) => [`/service?s=${enc(r.slug)}`, "", "0.8"]);
+  if (kind === "project") return (await q("projects?published=eq.true&select=slug,updated_at&order=sort"))
+    .map((r) => [`/project?w=${enc(r.slug)}`, day(r.updated_at), "0.7"]);
+  if (kind === "post") return (await q("posts?published=eq.true&select=slug,published_at,created_at&order=published_at.desc"))
+    .map((r) => [`/article?a=${enc(r.slug)}`, day(r.published_at || r.created_at), "0.7"]);
+  if (kind === "author") return (await q("authors?select=slug,created_at&order=sort"))
+    .map((r) => [`/author?u=${enc(r.slug)}`, day(r.created_at), "0.4"]);
+  return null;
+}
+const xmlRes = (body) => new Response(`<?xml version="1.0" encoding="UTF-8"?>\n${body}\n`,
+  { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+async function sitemap(kind, ctx) {
+  if (!kind) {
+    const lists = await Promise.all(SITEMAPS.map((k) => sitemapUrls(k, ctx)));
+    const items = SITEMAPS.map((k, i) => {
+      const last = lists[i].map((u) => u[1]).filter(Boolean).sort().pop();
+      return `  <sitemap><loc>${SITE}/${k}-sitemap.xml</loc>${last ? `<lastmod>${last}</lastmod>` : ""}</sitemap>`;
+    });
+    return xmlRes(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items.join("\n")}\n</sitemapindex>`);
+  }
+  const urls = await sitemapUrls(kind, ctx);
+  return xmlRes(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls.map(([u, m, p]) => `  <url><loc>${esc(SITE + u)}</loc>${m ? `<lastmod>${m}</lastmod>` : ""}<priority>${p}</priority></url>`).join("\n") +
-    `\n</urlset>\n`;
-  return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+    `\n</urlset>`);
 }
 
 /* ─────────── أدوات ─────────── */
