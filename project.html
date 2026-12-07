@@ -69,8 +69,8 @@ html[lang="ar"] .nextp .t{font-family:var(--ar);font-weight:700;text-transform:n
 </section>
 
 <section style="padding-block:var(--sec)"><div class="wrap">
-  <div class="crumbs rev"><a href="index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a><span>/</span>
-    <a href="portfolio.html" data-ar="الأعمال" data-en="Work">الأعمال</a><span>/</span>
+  <div class="crumbs rev"><a href="/" data-ar="الرئيسية" data-en="Home">الرئيسية</a><span>/</span>
+    <a href="/portfolio" data-ar="الأعمال" data-en="Work">الأعمال</a><span>/</span>
     <em style="font-style:normal" id="pcrumb"></em></div>
   <h1 class="display h1 rev" id="ptitle"></h1>
   <p class="lead rev" id="psum" style="margin-top:20px;max-width:62ch"></p>
@@ -85,7 +85,7 @@ html[lang="ar"] .nextp .t{font-family:var(--ar);font-weight:700;text-transform:n
       <p data-ar="أخبرنا بفكرتك، ونعود إليك بموجز مكتوب وعرض سعر قبل أي التزام."
          data-en="Tell us your idea and we'll come back with a written brief and a quote before any commitment.">أخبرنا بفكرتك، ونعود إليك بموجز مكتوب وعرض سعر قبل أي التزام.</p>
     </div>
-    <a class="btn fill lg" id="pask" href="contact.html"><span data-ar="ابدأ مشروعك" data-en="Start your project">ابدأ مشروعك</span>
+    <a class="btn fill lg" id="pask" href="/contact"><span data-ar="ابدأ مشروعك" data-en="Start your project">ابدأ مشروعك</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
   </div>
 </div></section>
@@ -98,7 +98,7 @@ html[lang="ar"] .nextp .t{font-family:var(--ar);font-weight:700;text-transform:n
 
 <!-- المشروع التالي -->
 <section class="nextp"><div class="wrap">
-  <a href="project.html" class="rev" id="pnext">
+  <a href="/project" class="rev" id="pnext">
     <div>
       <p class="muted" style="margin-bottom:10px" data-ar="المشروع التالي" data-en="Next project">المشروع التالي</p>
       <span class="t" id="pnextT"></span>
@@ -163,14 +163,14 @@ whenReady(()=>{
 
   /* زر «ابدأ مشروعك» يفتح النموذج بالخدمة الأقرب واسم المشروع */
   const K2S={ads:'commercials',drama:'film',corp:'film',clip:'film',gfx:'motion',ai:'motion',prog:'prog'};
-  document.getElementById('pask').href=`contact.html?s=${K2S[p.k]||''}&w=${p.slug}`;
+  document.getElementById('pask').href=`/contact?s=${K2S[p.k]||''}&w=${p.slug}`;
 
   const others=PROJECTS.filter(q=>q!==p);
   const rel=[...others.filter(q=>q.k===p.k),...others.filter(q=>q.k!==p.k)].slice(0,3);
   document.getElementById('related').innerHTML=rel.map(q=>tile(q,'s-md')).join('');
 
   const n=PROJECTS[(i+1)%PROJECTS.length];
-  document.getElementById('pnext').href=`project.html?w=${n.slug}`;
+  document.getElementById('pnext').href=`/project?w=${n.slug}`;
   t(document.getElementById('pnextT'),n.ar,n.en);
 });
 </script>

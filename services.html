@@ -29,7 +29,7 @@
 <div id="slot-header"></div>
 
 <section class="phead"><div class="wrap">
-  <div class="crumbs"><a href="index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a><span>/</span>
+  <div class="crumbs"><a href="/" data-ar="الرئيسية" data-en="Home">الرئيسية</a><span>/</span>
     <em style="font-style:normal" data-ar="الخدمات" data-en="Services">الخدمات</em></div>
   <p class="eyebrow" data-ar="خدماتنا" data-en="Our Services">خدماتنا</p>
   <h1 class="display h1" data-ar="ندعمك في كل خطوة من رحلة الإنتاج" data-en="WE SUPPORT YOU ALONG THE PRODUCTION JOURNEY">ندعمك في كل خطوة من رحلة الإنتاج</h1>
@@ -70,7 +70,7 @@ whenReady(()=>{
       <p class="svc-note" data-ar="${ph.note_ar}" data-en="${ph.note_en}">${ph.note_ar}</p>
       <div class="svc-list">
         ${ph.items.map((sv,i)=>`
-          <a class="svc-row" href="service.html?s=${sv.slug}" data-img="${sv.img||(PROJECTS.find(p=>p.slug===sv.w[0])||{}).img||''}">
+          <a class="svc-row" href="/service?s=${sv.slug}" data-img="${sv.img||(PROJECTS.find(p=>p.slug===sv.w[0])||{}).img||''}">
             <span class="t" data-ar="${sv.ar}" data-en="${sv.en}">${sv.ar}</span>
             <span class="go" data-ar="التفاصيل ←" data-en="DETAILS →">التفاصيل ←</span>
           </a>`).join('')}

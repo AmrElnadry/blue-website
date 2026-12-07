@@ -23,6 +23,13 @@ export default {
 
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // نسخة www وأي رابط قديم (.html أو /index أو شَرطة في الآخر) → تحويل دائم 301 للرابط الأساسي
+    if (url.hostname.startsWith("www.")) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
+    if (req.method === "GET" || req.method === "HEAD") {
+      if (url.pathname === "/sitemap.xml") return sitemap(ctx);
+      const to = cleanPath(url.pathname);
+      if (to) { const [p, q] = to.split("?"); url.pathname = p; if (q) url.search = "?" + q; return Response.redirect(url.toString(), 301); }
+    }
     if (req.headers.get("Range") && /\.mp4$/i.test(url.pathname) && req.method === "GET") return range(req, env, url);
 
     // صفحات HTML (بدون امتداد أو .html): نطلب النسخة كاملة دائماً، لأن ردّ «لم يتغيّر» (304)
@@ -35,8 +42,7 @@ export default {
 
     let seo = null;
     try { seo = await withTimeout(buildSeo(url, ctx), 1500); } catch (e) { console.error("seo", e && e.message); }
-    if (!seo) return res;
-    return rewrite(res, seo);
+    return rewrite(res, seo || { schemas: [], faqs: [] }, canonicalFor(url));
   },
 };
 
@@ -96,7 +102,7 @@ async function buildSeo(url, ctx) {
 }
 
 /* ─────────── الكتابة داخل HTML ─────────── */
-function rewrite(res, s) {
+function rewrite(res, s, canonical) {
   const setAttr = (v) => ({ element(e) { if (v) e.setAttribute("content", v); } });
   let rw = new HTMLRewriter()
     .on("title", { element(e) { if (s.title) e.setInnerContent(s.title); } })
@@ -107,10 +113,12 @@ function rewrite(res, s) {
     .on('meta[name="twitter:description"]', setAttr(s.desc))
     .on('meta[property="og:image"]', setAttr(s.image))
     .on('meta[name="twitter:image"]', setAttr(s.image))
-    .on('meta[property="og:url"]', setAttr(s.canonical))
+    .on('meta[property="og:url"]', setAttr(canonical))
     .on('meta[property="og:type"]', setAttr(s.ogType))
-    .on('link[rel="canonical"]', { element(e) { if (s.canonical) e.setAttribute("href", s.canonical); } })
+    // Canonical واحد لكل صفحة يشاور على رابطها الأساسي (نحذف أي وسم قديم ونضيف الصحيح)
+    .on('link[rel="canonical"]', { element(e) { e.remove(); } })
     .on("head", { element(e) {
+      e.append(`<link rel="canonical" href="${esc(canonical)}">`, { html: true });
       const ld = s.schemas.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join("");
       let extra = (s.extra || "").trim();
       if (extra && /^[\[{]/.test(extra)) extra = `<script type="application/ld+json">${extra}</script>`;
@@ -136,6 +144,50 @@ function authorHtml(a) {
   return `<h1 class="display h2" data-ar="${esc(a.name_ar)}" data-en="${esc(a.name_en || a.name_ar)}">${esc(a.name_ar)}</h1>
   <p class="eyebrow" data-ar="${esc(a.role_ar)}" data-en="${esc(a.role_en || a.role_ar)}">${esc(a.role_ar)}</p>
   <p class="lead" data-ar="${esc(a.bio_ar)}" data-en="${esc(a.bio_en || a.bio_ar)}">${esc(a.bio_ar)}</p>`;
+}
+
+/* ─────────── الروابط الأساسية ─────────── */
+// الصفحات التي يحدّد محتواها مُعامل في الرابط، وما عداها يُحذف من الـ Canonical (مثل utm)
+const KEY_PARAM = { "/service": "s", "/article": "a", "/author": "u", "/project": "w" };
+function canonicalFor(url) {
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const k = KEY_PARAM[path], v = k && url.searchParams.get(k);
+  return SITE + path + (v ? `?${k}=${enc(v)}` : "");
+}
+// يرجّع الرابط الأساسي لو كان الرابط المطلوب صيغة قديمة، وإلا null
+function cleanPath(p) {
+  if (p === "/admin") return "/admin/";
+  if (p.startsWith("/admin/") || p.startsWith("/assets/")) return null;
+  if (/^\/service-motion(\.html)?\/?$/.test(p)) return "/service?s=motion";
+  let n = p;
+  if (n.length > 1 && n.endsWith("/")) n = n.replace(/\/+$/, "");
+  if (/\.html$/.test(n)) n = n.slice(0, -5);
+  if (n === "/index" || n === "") n = "/";
+  if (n === "/404") return null;
+  return n !== p && !/\.[a-z0-9]+$/i.test(n) ? n : null;
+}
+
+/* ─────────── خريطة الموقع (تتحدّث تلقائياً من لوحة التحكم) ─────────── */
+async function sitemap(ctx) {
+  const [sv, po, pr, au] = await Promise.all([
+    sb("services?published=eq.true&select=slug&order=sort", ctx),
+    sb("posts?published=eq.true&select=slug,published_at,created_at&order=published_at.desc", ctx),
+    sb("projects?published=eq.true&select=slug,updated_at&order=sort", ctx),
+    sb("authors?select=slug,created_at", ctx),
+  ].map((p) => p.catch(() => null)));
+  const day = (d) => (d ? String(d).slice(0, 10) : "");
+  const urls = [
+    ["/", "", "1.0"], ["/about", "", "0.8"], ["/services", "", "0.9"], ["/portfolio", "", "0.9"],
+    ["/blog", "", "0.8"], ["/contact", "", "0.7"], ["/reel", "", "0.6"],
+    ...(sv || []).map((r) => [`/service?s=${enc(r.slug)}`, "", "0.8"]),
+    ...(pr || []).map((r) => [`/project?w=${enc(r.slug)}`, day(r.updated_at), "0.7"]),
+    ...(po || []).map((r) => [`/article?a=${enc(r.slug)}`, day(r.published_at || r.created_at), "0.7"]),
+    ...(au || []).map((r) => [`/author?u=${enc(r.slug)}`, "", "0.4"]),
+  ];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    urls.map(([u, m, p]) => `  <url><loc>${esc(SITE + u)}</loc>${m ? `<lastmod>${m}</lastmod>` : ""}<priority>${p}</priority></url>`).join("\n") +
+    `\n</urlset>\n`;
+  return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }
 
 /* ─────────── أدوات ─────────── */

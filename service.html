@@ -29,13 +29,13 @@
 <div id="slot-header"></div>
 
 <section class="phead"><div class="wrap">
-  <div class="crumbs"><a href="index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a><span>/</span>
-    <a href="services.html" data-ar="الخدمات" data-en="Services">الخدمات</a><span>/</span>
+  <div class="crumbs"><a href="/" data-ar="الرئيسية" data-en="Home">الرئيسية</a><span>/</span>
+    <a href="/services" data-ar="الخدمات" data-en="Services">الخدمات</a><span>/</span>
     <em style="font-style:normal" id="crumb"></em></div>
   <h1 class="display h1" id="title"></h1>
   <p class="lead" id="lead"></p>
   <div style="margin-top:32px;display:flex;gap:14px;flex-wrap:wrap">
-    <a href="contact.html" class="btn fill" data-ar="ابدأ مشروعك" data-en="Start your project">ابدأ مشروعك</a>
+    <a href="/contact" class="btn fill" data-ar="ابدأ مشروعك" data-en="Start your project">ابدأ مشروعك</a>
     <a href="#work" class="btn" data-ar="أعمال ذات صلة" data-en="Related work">أعمال ذات صلة</a>
   </div>
 </div></section>
@@ -103,12 +103,12 @@ whenReady(()=>{
   document.getElementById('siblings').innerHTML=`
     <div class="svc-head"><h3 data-ar="خدمات أخرى في ${ph.ar}" data-en="More in ${ph.en}">خدمات أخرى في ${ph.ar}</h3><span class="ln"></span></div>
     <div class="svc-list">${ph.items.filter(x=>x!==sv).map(x=>`
-      <a class="svc-row" href="service.html?s=${x.slug}">
+      <a class="svc-row" href="/service?s=${x.slug}">
         <span class="t" data-ar="${x.ar}" data-en="${x.en}">${x.ar}</span>
         <span class="go" data-ar="التفاصيل ←" data-en="DETAILS →">التفاصيل ←</span>
       </a>`).join('')}
     </div>
-    <div style="margin-top:28px"><a href="services.html" class="link-line" data-ar="كل الخدمات" data-en="All services">كل الخدمات</a></div>`;
+    <div style="margin-top:28px"><a href="/services" class="link-line" data-ar="كل الخدمات" data-en="All services">كل الخدمات</a></div>`;
 
   if(window.applyLang) window.applyLang();
   if(window.revealScan) window.revealScan();

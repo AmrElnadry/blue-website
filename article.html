@@ -60,8 +60,8 @@
 
 <article style="padding-top:clamp(120px,15vw,180px);padding-bottom:var(--sec)">
   <div class="article">
-    <div class="crumbs"><a href="index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a><span>/</span>
-      <a href="blog.html" data-ar="المدونة" data-en="Blog">المدونة</a><span>/</span>
+    <div class="crumbs"><a href="/" data-ar="الرئيسية" data-en="Home">الرئيسية</a><span>/</span>
+      <a href="/blog" data-ar="المدونة" data-en="Blog">المدونة</a><span>/</span>
       <em style="font-style:normal" id="acrumb" data-ar="دليل الأسعار" data-en="Pricing guide">دليل الأسعار</em></div>
 
     <p class="eyebrow" id="atag" data-ar="التسويق بالفيديو" data-en="Video Marketing">التسويق بالفيديو</p>
@@ -186,7 +186,7 @@ whenReady(()=>{
   setAlt(); if(art.imgTitle) $('acover').title=art.imgTitle;
   /* الكاتب: رابط لصفحته */
   if(art.author){ const au=art.author, ini=(au.name_en||au.name_ar||'B').trim()[0];
-    $('aauth').outerHTML=`<a class="au" id="aauth" href="author.html?u=${esc(au.slug)}" rel="author">${au.avatar_url
+    $('aauth').outerHTML=`<a class="au" id="aauth" href="/author?u=${esc(au.slug)}" rel="author">${au.avatar_url
       ?`<img class="av" style="object-fit:cover" src="${esc(relImg(au.avatar_url))}" alt="">`:`<span class="av">${esc(ini)}</span>`}
       <span data-ar="${esc(au.name_ar)}" data-en="${esc(au.name_en||au.name_ar)}">${esc(au.name_ar)}</span></a>`; }
   /* الوسوم */
@@ -233,8 +233,8 @@ whenReady(()=>{
     .then(r=>r.ok?r.json():Promise.reject(r.status))
     .then(rows=>{ data=rows[0]; if(!data) throw 0; paint(); })
     .catch(()=>{ toc.hidden=true;
-      body.innerHTML=`<p class="anote">${isAr()?'تعذّر تحميل المقال الآن. حدّث الصفحة أو عُد إلى <a href="blog.html">المدونة</a>.'
-        :'We couldn\'t load this article right now. Refresh the page or go back to the <a href="blog.html">blog</a>.'}</p>`;
+      body.innerHTML=`<p class="anote">${isAr()?'تعذّر تحميل المقال الآن. حدّث الصفحة أو عُد إلى <a href="/blog">المدونة</a>.'
+        :'We couldn\'t load this article right now. Refresh the page or go back to the <a href="/blog">blog</a>.'}</p>`;
       body.classList.remove('wait'); body.classList.add('ready'); });
   document.addEventListener('click',e=>{ if(e.target.closest('#lang')) setTimeout(paint,0); });
 });

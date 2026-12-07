@@ -317,20 +317,20 @@ function buildHeader(current){
   const links = NAV.map(n=>{
     const on = n.href===current ? ' on' : '';
     const hide = n.href==='blog.html' ? ' hide-md' : '';
-    return `<a class="lnk${on}${hide}" href="${n.href}" data-ar="${n.ar}" data-en="${n.en}">${n.ar}</a>`;
+    return `<a class="lnk${on}${hide}" href="${n.href==='index.html'?'/':'/'+n.href.replace('.html','')}" data-ar="${n.ar}" data-en="${n.en}">${n.ar}</a>`;
   }).join('');
   return `<header class="site" id="hd">
-    <a href="index.html" class="mark" aria-label="${BRAND.name}">
+    <a href="/" class="mark" aria-label="${BRAND.name}">
       <img src="assets/logo-mark.svg" alt="${BRAND.name}"></a>
     <nav class="mainnav">${links}</nav>
     <div class="hactions">
       <button class="langbtn" id="lang">EN</button>
-      <a href="contact.html" class="quote hide-md" data-ar="تواصل معنا" data-en="Get in touch">تواصل معنا</a>
+      <a href="/contact" class="quote hide-md" data-ar="تواصل معنا" data-en="Get in touch">تواصل معنا</a>
       <button class="burger" id="burger" aria-label="القائمة"><span></span><span></span></button>
     </div>
   </header>
   <div class="mobnav" id="mobnav"><nav>${links}</nav>
-    <a href="contact.html" class="btn fill" data-ar="تواصل معنا" data-en="Get in touch">تواصل معنا</a></div>`;
+    <a href="/contact" class="btn fill" data-ar="تواصل معنا" data-en="Get in touch">تواصل معنا</a></div>`;
 }
 
 const SOCIAL_SVG = {
@@ -390,7 +390,7 @@ function buildMarquee(){
     ${marqLine(FIELDS_AR,'ar',false)}
     ${marqLine(FIELDS_EN,'en',true)}
     <div class="mcta">
-      <a href="contact.html" class="btn"><span data-ar="تواصل معنا" data-en="Get in touch">تواصل معنا</span>
+      <a href="/contact" class="btn"><span data-ar="تواصل معنا" data-en="Get in touch">تواصل معنا</span>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M7 17 17 7M9 7h8v8"/></svg></a>
     </div>
@@ -476,7 +476,7 @@ function buildCTA(){
            data-en="Get in touch and share the details of your project, and we'll put together the offer that best fits your idea and goals.">
           تواصل معنا وشاركنا تفاصيل مشروعك، لنقدّم لك العرض الأنسب لفكرتك وأهدافك.</p>
         <div class="cta-acts">
-          <a class="btn fill lg" href="contact.html">
+          <a class="btn fill lg" href="/contact">
             <span data-ar="أرسل رسالة" data-en="Send a message">أرسل رسالة</span>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M7 17 17 7M9 7h8v8"/></svg></a>
@@ -538,7 +538,7 @@ const ARTICLES = [
   exar:'جدول مرجعي سريع بالمقاسات والمدد المثالية لكل منصة.',
   exen:'A quick reference table of ratios and ideal durations per platform.'}
 ];
-ARTICLES.forEach(a=>{ const c=BLOG_CATS.find(c=>c.k===a.k); a.car=c.ar; a.cen=c.en; a.url=`article.html?a=${a.slug}`; });
+ARTICLES.forEach(a=>{ const c=BLOG_CATS.find(c=>c.k===a.k); a.car=c.ar; a.cen=c.en; a.url=`/article?a=${a.slug}`; });
 
 function postCard(a, more=true){
   return `<a class="post" href="${a.url}">
@@ -596,7 +596,7 @@ function buildLogos(){
 
 function tile(p, size=''){
   const [w,h]=String(p.r||'16/9').split('/').map(Number);
-  return `<a href="project.html?w=${p.slug}" class="tile ${size}${h>w?' pt':''}" data-k="${p.k}">
+  return `<a href="/project?w=${p.slug}" class="tile ${size}${h>w?' pt':''}" data-k="${p.k}">
     <img src="${p.img}" alt="" loading="lazy" decoding="async">
     <span class="play"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
     <span class="ov"><span class="c" data-ar="${p.car}" data-en="${p.cen}">${p.car}</span>
@@ -848,7 +848,7 @@ function setArticles(rows){
     if(!c) c={k:'misc', ar:'مقالات', en:'Articles'};
     const d=new Date(r.published_at||r.created_at||Date.now());
     const a={
-      slug:r.slug, k:c.k, car:c.ar, cen:c.en, r:r.read_minutes||5, url:`article.html?a=${r.slug}`,
+      slug:r.slug, k:c.k, car:c.ar, cen:c.en, r:r.read_minutes||5, url:`/article?a=${r.slug}`,
       dar:d.toLocaleDateString('ar-SA-u-nu-latn-ca-gregory',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Riyadh'}),
       den:d.toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Riyadh'}),
       img:relImg(r.cover_url)||'assets/og.jpg',
