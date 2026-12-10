@@ -35,9 +35,10 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const get = req.method === "GET" || req.method === "HEAD";
-    // نسخة www → النطاق الأساسي (301)
-    if (url.hostname.startsWith("www.")) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
-    if (get) {
+    // نسخة www → النطاق الأساسي (301) مباشرة للرابط النهائي في خطوة واحدة
+    const www = url.hostname.startsWith("www.");
+    if (www) url.hostname = url.hostname.slice(4);
+    if (get && !www) {
       const sm = /^\/(?:(page|service|project|post|author)-)?sitemap\.xml$/.exec(url.pathname);
       if (sm) return sitemap(sm[1], ctx);
     }
@@ -57,6 +58,7 @@ export default {
       }
     }
     if (rest === "/admin") return redirect(url, "/admin/");
+    if (www) return Response.redirect(url.toString(), 301);
 
     // الملفات (صور، CSS، JS) تحت /ar أو /en تُخدم من مكانها الأصلي
     const aurl = new URL(url); aurl.pathname = rest || "/";
