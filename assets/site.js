@@ -749,11 +749,23 @@ document.addEventListener('DOMContentLoaded',()=>{
     document.querySelectorAll('[data-ar]').forEach(el=>el.textContent=ar?el.dataset.ar:el.dataset.en);
     applyAlts();
   };
-  let isAr=true;
-  try{ isAr = localStorage.getItem('bph_lang')!=='en'; }catch(e){}
+  /* لكل لغة رابط ثابت: /ar/... و /en/... — اللغة تُؤخذ من الرابط، وزر اللغة يفتح نفس الصفحة باللغة الأخرى */
+  const isAr=!/^\/en(\/|$)/.test(location.pathname);
+  const L=isAr?'ar':'en';
+  try{localStorage.setItem('bph_lang',L)}catch(e){}
+  /* الروابط الداخلية (حتى اللي بتتبني بالجافاسكربت) تفضل في نفس اللغة */
+  const fixLinks=()=>document.querySelectorAll('a[href^="/"]').forEach(a=>{
+    const h=a.getAttribute('href');
+    if(!/^\/(\/|ar\/|en\/|ar$|en$|assets\/|admin)/.test(h)) a.setAttribute('href','/'+L+h);
+  });
+  fixLinks();
+  new MutationObserver(fixLinks).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['href']});
   apply(isAr);
   const lb=document.getElementById('lang');
-  if(lb) lb.onclick=()=>{ isAr=!isAr; try{localStorage.setItem('bph_lang',isAr?'ar':'en')}catch(e){} apply(isAr); };
+  if(lb) lb.onclick=()=>{
+    const rest=location.pathname.replace(/^\/(ar|en)(?=\/|$)/,'')||'/';
+    location.href='/'+(isAr?'en':'ar')+(rest==='/'?'/':rest)+location.search+location.hash;
+  };
   window.applyLang=()=>apply(isAr);
   setTimeout(()=>apply(isAr),0);
 

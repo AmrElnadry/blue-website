@@ -82,8 +82,9 @@ whenReady(()=>{
   set('title',sv.ar,sv.en);
   set('lead',sv.lar,sv.len);
   set('phase',`ضمن مرحلة ${ph.ar}: ${ph.note_ar}`,`Part of ${ph.en}: ${ph.note_en}`);
-  document.title=sv.seo_t_ar||`${sv.ar} — Blue`;
-  document.querySelector('meta[name=description]').content=sv.seo_d_ar||sv.lar;
+  const en=document.documentElement.lang==='en';
+  document.title=en?(sv.seo_t_en||`${sv.en||sv.ar} — Blue`):(sv.seo_t_ar||`${sv.ar} — Blue`);
+  document.querySelector('meta[name=description]').content=en?(sv.seo_d_en||sv.len||sv.lar):(sv.seo_d_ar||sv.lar);
   /* محتوى إضافي مكتوب في لوحة التحكم */
   const more=document.getElementById('svbody');
   if(more && (sv.body_ar||sv.body_en)){

@@ -197,7 +197,7 @@ whenReady(()=>{
   const md=document.querySelector('meta[name="description"]')||document.head.appendChild(Object.assign(document.createElement('meta'),{name:'description'}));
   md.content=art.seo_d_ar||art.exar;
   const can=document.querySelector('link[rel="canonical"]')||document.head.appendChild(Object.assign(document.createElement('link'),{rel:'canonical'}));
-  can.href=`https://blue-network.sa/article?a=${art.slug}`;
+  can.href=`https://blue-network.sa/${isAr()?'ar':'en'}/article?a=${art.slug}`;
 
   /* مشاركة */
   const url=can.href, t=encodeURIComponent(art.ar);

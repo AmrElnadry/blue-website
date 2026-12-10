@@ -74,8 +74,8 @@ body.idle .bar{opacity:0}
 
 <script>
 (function(){
-  /* اللغة نفسها المختارة في باقي الموقع */
-  let ar=true; try{ ar = localStorage.getItem('bph_lang')!=='en'; }catch(e){}
+  /* اللغة من الرابط: /ar/reel أو /en/reel */
+  const ar=!/^\/en(\/|$)/.test(location.pathname);
   document.documentElement.lang = ar?'ar':'en';
   document.documentElement.dir  = ar?'rtl':'ltr';
   document.querySelectorAll('[data-ar]').forEach(el=>el.textContent = ar?el.dataset.ar:el.dataset.en);
