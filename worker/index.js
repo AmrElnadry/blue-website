@@ -35,76 +35,128 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const get = req.method === "GET" || req.method === "HEAD";
-    // نسخة www → النطاق الأساسي (301) مباشرة للرابط النهائي في خطوة واحدة
     const www = url.hostname.startsWith("www.");
     if (www) url.hostname = url.hostname.slice(4);
     if (get && !www) {
-      const sm = /^\/(?:(page|service|project|post|author)-)?sitemap\.xml$/.exec(url.pathname);
-      if (sm) return sitemap(sm[1], ctx);
+      const sm = /^\/(?:([a-z]+)-)?sitemap\.xml$/.exec(url.pathname);
+      if (sm && (!sm[1] || SITEMAPS.includes(sm[1]))) return sitemap(sm[1], ctx);
     }
 
-    // كل لغة لها رابط ثابت: /ar/... و /en/...
-    const lm = /^\/(ar|en)(\/.*)?$/.exec(url.pathname);
-    const lang = lm ? lm[1] : null;
-    let rest = lm ? (lm[2] || "") : url.pathname;   // مسار الصفحة بدون بادئة اللغة
+    // العربية على الدومين الأساسي (/about)، والإنجليزية تحت /en (/en/about). /ar صيغة قديمة تتحوّل للأساسي
+    const lm = /^\/(ar|en)(?=\/|$)/.exec(url.pathname);
+    const L = lm?.[1] === "en" ? "en" : "ar";
+    const rest = lm ? url.pathname.slice(3) : url.pathname;   // المسار بدون اللغة
+    const isFile = /^\/(assets|admin)(\/|$)/.test(rest) || (/\.[a-z0-9]+$/i.test(rest) && !/\.html$/i.test(rest));
 
-    if (get && !rest.startsWith("/admin")) {
-      if (lang && rest === "") return redirect(url, `/${lang}/`);            // /ar → /ar/
-      const isFile = /\.[a-z0-9]+$/i.test(rest) && !/\.html$/i.test(rest);
-      if (!isFile && !rest.startsWith("/assets/")) {
-        const clean = cleanPath(rest);
-        if (!lang && rest !== "/") return redirect(url, "/ar" + (clean || rest)); // الروابط القديمة بدون لغة → العربية
-        if (lang && clean) return redirect(url, `/${lang}` + (clean === "/" ? "/" : clean));
+    if (isFile) {
+      if (rest === "/admin") return redirect(url, "/admin/");
+      if (www) return redirect(url, url.pathname);
+      const aurl = new URL(url); aurl.pathname = rest;
+      if (req.method === "GET" && req.headers.get("Range") && /\.mp4$/i.test(rest)) return range(req, env, aurl);
+      return env.ASSETS.fetch(new Request(aurl, req));
+    }
+
+    // كل الصيغ القديمة (www، /ar، .html، ‎?s=، شَرطة في الآخر) → الرابط الأساسي في خطوة واحدة (301)
+    if (get) {
+      const to = cleanPath(rest, url.searchParams);
+      const final = (L === "en" ? "/en" : "") + to.path;
+      if (www || final !== url.pathname || to.drop) {
+        if (to.drop) url.searchParams.delete(to.drop);
+        if (lm?.[1] !== "ar") return redirect(url, final);
+        // المتصفحات التي زارت الموقع قبل 15-12-2026 حفظت تحويل ‎/about → /ar/about‎. لو رجع نفس الطلب فوراً
+        // فهذا دوران من ذاكرة المتصفح: نعرض الصفحة نفسها بدل التحويل (والـ Canonical يشاور على الأساسي)
+        const mark = "arx=" + hash(url.pathname);
+        if (www || !(req.headers.get("Cookie") || "").includes(mark)) {
+          const r = redirect(url, final);
+          r.headers.set("Cache-Control", "no-store");   // يصل للخادم دائماً ليكتشف الدوران
+          r.headers.set("Clear-Site-Data", '"cache"');
+          r.headers.append("Set-Cookie", `${mark}; Path=/ar; Max-Age=5; Secure; SameSite=Lax`);
+          return r;
+        }
       }
     }
-    if (rest === "/admin") return redirect(url, "/admin/");
-    if (www) return Response.redirect(url.toString(), 301);
 
-    // الملفات (صور، CSS، JS) تحت /ar أو /en تُخدم من مكانها الأصلي
-    const aurl = new URL(url); aurl.pathname = rest || "/";
-    if (req.headers.get("Range") && /\.mp4$/i.test(rest) && req.method === "GET") return range(req, env, aurl);
+    // الصفحات: /service/film تُخدم من service.html وهكذا
+    const path = cleanPath(rest, url.searchParams).path;
+    const seg = path.split("/").slice(1);
+    const route = seg.length === 2 ? ROUTES[seg[0]] : null;
+    const file = seg.length > 2 || (seg.length === 2 && !route) ? null : route ? route.file : path;
+    const page = { L, path, kind: route ? seg[0] : null, slug: route ? decode(seg[1]) : "" };
+    if (page.slug) page.path = `/${page.kind}/${enc(page.slug)}`;
+    if (file === null || page.slug === null || NEEDS_SLUG[path]) return notFound(req, env, url, L);
 
-    // صفحات HTML: نطلب النسخة كاملة دائماً، لأن ردّ «لم يتغيّر» (304) يعرض نسخة قديمة بدون بيانات SEO
-    const isPage = req.method === "GET" && !rest.startsWith("/admin") && /(^|\/)([^./]+|[^/]+\.html)?$/.test(rest);
-    const h = new Headers(req.headers);
-    if (isPage) { h.delete("If-None-Match"); h.delete("If-Modified-Since"); }
-    const res = await env.ASSETS.fetch(new Request(aurl.toString(), { method: req.method, headers: h, redirect: "manual" }));
-    if (!isPage || res.status !== 200 || !(res.headers.get("content-type") || "").includes("text/html")) return res;
+    // نطلب النسخة كاملة دائماً، لأن ردّ «لم يتغيّر» (304) يعرض نسخة قديمة بدون بيانات SEO
+    const res = await asset(req, env, url, file);
+    if (res.status === 404) return notFound(req, env, url, L);
+    if (res.status !== 200 || !(res.headers.get("content-type") || "").includes("text/html")) return res;
 
-    const L = lang || "ar";   // الرئيسية بدون لغة (/) تُعرض بالعربية وتشاور على /ar/
-    const path = rest.replace(/\/+$/, "") || "/";
     let seo = null;
-    try { seo = await withTimeout(buildSeo(path, url.searchParams, L, ctx), 1500); } catch (e) { console.error("seo", e && e.message); }
-    return rewrite(res, seo || { schemas: [], faqs: [] }, L, path, url.searchParams);
+    try { seo = await withTimeout(buildSeo(page, ctx), 2000); } catch (e) { console.error("seo", e && e.message); }
+    if (seo?.missing) {
+      // رابط غيّره المحرر من لوحة التحكم → 301 للرابط الجديد، وإلا 404 حقيقية
+      const now = await renamed(page, ctx).catch(() => null);
+      if (now) return redirect(url, `${L === "en" ? "/en" : ""}/${page.kind}/${enc(now)}`);
+      return notFound(req, env, url, L);
+    }
+    return rewrite(res, seo || { schemas: [], faqs: [] }, L, page.path);
   },
 };
 
-const redirect = (url, path) => { const u = new URL(url); const [p, q] = path.split("?"); u.pathname = p; if (q) u.search = "?" + q; return Response.redirect(u.toString(), 301); };
-
-/* ─────────── الروابط الأساسية ─────────── */
-// الصفحات التي يحدّد محتواها مُعامل في الرابط، وما عداها يُحذف من الـ Canonical (مثل utm)
-const KEY_PARAM = { "/service": "s", "/article": "a", "/author": "u", "/project": "w" };
-const langUrl = (lang, path, params) => {
-  const k = KEY_PARAM[path], v = k && params && params.get(k);
-  return `${SITE}/${lang}${path === "/" ? "/" : path}${v ? `?${k}=${enc(v)}` : ""}`;
+/* ─────────── الروابط ─────────── */
+// الصفحات التي لها آخر جزء متغيّر: الملف الذي يعرضها، والجدول الذي فيه الرابط
+const ROUTES = {
+  service:   { file: "/service",   tbl: "services" },
+  project:   { file: "/project",   tbl: "projects" },
+  article:   { file: "/article",   tbl: "posts" },
+  author:    { file: "/author",    tbl: "authors" },
+  portfolio: { file: "/portfolio", tbl: "categories" },
+  blog:      { file: "/blog",      tbl: "blog_categories" },
+  tag:       { file: "/blog",      tbl: "tags" },
 };
-// يرجّع المسار الأساسي لو كان المطلوب صيغة قديمة (.html، /index، شَرطة في الآخر)، وإلا null
-function cleanPath(p) {
-  if (/^\/service-motion(\.html)?\/?$/.test(p)) return "/service?s=motion";
-  let n = p;
-  if (n.length > 1 && n.endsWith("/")) n = n.replace(/\/+$/, "");
-  if (/\.html$/.test(n)) n = n.slice(0, -5);
-  if (n === "/index" || n === "") n = "/";
-  if (n === "/404") return null;
-  return n !== p ? n : null;
+const OLD_PARAM = { "/service": "s", "/article": "a", "/author": "u", "/project": "w" };
+const NEEDS_SLUG = { "/author": 1, "/tag": 1, "/404": 1 };
+const PARENT = { "/service": "/services", "/project": "/portfolio", "/article": "/blog" };
+
+// يرجّع المسار الأساسي لأي صيغة قديمة، و drop = المُعامل القديم الذي صار جزءاً من المسار
+function cleanPath(p, q) {
+  let n = p.replace(/\/{2,}/g, "/").replace(/\/+$/, "").replace(/\.html$/, "");
+  if (n === "" || n === "/index") return { path: "/" };
+  if (n === "/service-motion") return { path: "/service/motion" };
+  const k = OLD_PARAM[n];
+  if (k && q.get(k)) return { path: `${n}/${enc(q.get(k))}`, drop: k };
+  return { path: PARENT[n] || n };
+}
+const decode = (s) => { try { const d = decodeURIComponent(s); return d.includes("/") ? null : d; } catch { return null; } };
+const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+const langUrl = (lang, path) => SITE + (lang === "en" ? "/en" : "") + (path === "/" ? "/" : path);
+function redirect(url, path) {
+  const u = new URL(url); u.pathname = path;
+  return new Response(null, { status: 301, headers: { location: u.toString(), "cache-control": "public, max-age=3600" } });
+}
+function asset(req, env, url, file) {
+  const u = new URL(url); u.pathname = file; u.search = "";
+  const h = new Headers(req.headers); h.delete("If-None-Match"); h.delete("If-Modified-Since"); h.delete("Range");
+  return env.ASSETS.fetch(new Request(u, { method: req.method, headers: h, redirect: "manual" }));
+}
+async function notFound(req, env, url, L) {
+  const res = await asset(req, env, url, "/404");
+  return rewrite(new Response(res.body, { status: 404, headers: res.headers }), { schemas: [], faqs: [], title: L === "en" ? "Page not found — Blue" : undefined }, L, null);
+}
+async function renamed(page, ctx) {
+  const tbl = ROUTES[page.kind].tbl;
+  const r = (await sb(`slug_redirects?tbl=eq.${tbl}&old_slug=eq.${enc(page.slug)}&select=row_id`, ctx))?.[0];
+  if (!r) return null;
+  return (await sb(`${tbl}?id=eq.${r.row_id}&select=slug`, ctx))?.[0]?.slug || null;
 }
 
 /* ─────────── بيانات SEO لكل نوع صفحة، باللغة المطلوبة ─────────── */
-async function buildSeo(path, q, L, ctx) {
+async function buildSeo({ L, path, kind, slug }, ctx) {
   const en = L === "en";
   const pick = (r, f) => (en ? r[f + "_en"] || r[f + "_ar"] : r[f + "_ar"]);
   const out = { schemas: [], faqs: [], extra: "" };
-  const link = langUrl(L, path, q);
+  const link = langUrl(L, path);
+  // صف واحد بالرابط: null لو قاعدة البيانات لم ترد، و missing لو الرابط غير موجود فعلاً
+  const one = async (query) => { const rows = await sb(query, ctx); return rows ? rows[0] || { missing: true } : null; };
 
   if (PAGES[path] || path === "/reel") {
     const key = PAGES[path] || "reel";
@@ -112,9 +164,9 @@ async function buildSeo(path, q, L, ctx) {
     const def = en ? STATIC_EN[key] : null;
     out.title = (r && pick(r, "seo_title")) || def?.[0]; out.desc = (r && pick(r, "seo_desc")) || def?.[1];
     out.faqs = r?.faqs || []; out.extra = r?.schema_extra || "";
-  } else if (path === "/article" && q.get("a")) {
-    const r = (await sb(`posts?slug=eq.${enc(q.get("a"))}&published=eq.true&select=slug,title_ar,title_en,excerpt_ar,excerpt_en,cover_url,published_at,created_at,tag_ids,seo_title_ar,seo_title_en,seo_desc_ar,seo_desc_en,schema_extra,faqs,blog_categories(name_ar,name_en),authors(slug,name_ar,name_en,role_ar,role_en,avatar_url)`, ctx))?.[0];
-    if (!r) return null;
+  } else if (kind === "article") {
+    const r = await one(`posts?slug=eq.${enc(slug)}&published=eq.true&select=slug,title_ar,title_en,excerpt_ar,excerpt_en,cover_url,published_at,created_at,tag_ids,seo_title_ar,seo_title_en,seo_desc_ar,seo_desc_en,schema_extra,faqs,blog_categories(name_ar,name_en),authors(slug,name_ar,name_en,role_ar,role_en,avatar_url)`);
+    if (!r || r.missing) return r;
     const tags = r.tag_ids?.length ? await sb(`tags?id=in.(${r.tag_ids.join(",")})&select=name_ar,name_en`, ctx) : [];
     const img = abs(r.cover_url), a = r.authors;
     Object.assign(out, { title: pick(r, "seo_title") || `${pick(r, "title")} — Blue`, desc: pick(r, "seo_desc") || pick(r, "excerpt"),
@@ -125,23 +177,23 @@ async function buildSeo(path, q, L, ctx) {
       mainEntityOfPage: link, articleSection: r.blog_categories ? pick(r.blog_categories, "name") : undefined,
       keywords: (tags || []).map((t) => pick(t, "name")).join(en ? ", " : "، ") || undefined,
       author: a ? { "@type": "Person", name: pick(a, "name"), jobTitle: pick(a, "role") || undefined,
-        url: langUrl(L, "/author", new URLSearchParams({ u: a.slug })), image: abs(a.avatar_url) } : ORG,
+        url: langUrl(L, "/author/" + enc(a.slug)), image: abs(a.avatar_url) } : ORG,
       publisher: ORG,
     });
-  } else if (path === "/service" && q.get("s")) {
-    const r = (await sb(`services?slug=eq.${enc(q.get("s"))}&published=eq.true&select=slug,title_ar,title_en,desc_ar,desc_en,lead_ar,lead_en,cover_url,seo_title_ar,seo_title_en,seo_desc_ar,seo_desc_en,schema_extra,faqs`, ctx))?.[0];
-    if (!r) return null;
+  } else if (kind === "service") {
+    const r = await one(`services?slug=eq.${enc(slug)}&published=eq.true&select=slug,title_ar,title_en,desc_ar,desc_en,lead_ar,lead_en,cover_url,seo_title_ar,seo_title_en,seo_desc_ar,seo_desc_en,schema_extra,faqs`);
+    if (!r || r.missing) return r;
     Object.assign(out, { title: pick(r, "seo_title") || `${pick(r, "title")} — Blue`, desc: pick(r, "seo_desc") || pick(r, "lead") || pick(r, "desc"),
       image: abs(r.cover_url), faqs: r.faqs || [], extra: r.schema_extra || "" });
     out.schemas.push({ "@context": "https://schema.org", "@type": "Service", name: pick(r, "title"), description: out.desc,
       url: link, inLanguage: L, provider: ORG, areaServed: { "@type": "Country", name: "Saudi Arabia" } });
-  } else if (path === "/project" && q.get("w")) {
-    const r = (await sb(`projects?slug=eq.${enc(q.get("w"))}&published=eq.true&select=slug,title_ar,title_en,summary_ar,summary_en,cover_url`, ctx))?.[0];
-    if (!r) return null;
+  } else if (kind === "project") {
+    const r = await one(`projects?slug=eq.${enc(slug)}&published=eq.true&select=slug,title_ar,title_en,summary_ar,summary_en,cover_url`);
+    if (!r || r.missing) return r;
     Object.assign(out, { title: `${pick(r, "title")} — Blue`, desc: pick(r, "summary"), image: abs(r.cover_url) });
-  } else if (path === "/author" && q.get("u")) {
-    const r = (await sb(`authors?slug=eq.${enc(q.get("u"))}&select=*`, ctx))?.[0];
-    if (!r) return null;
+  } else if (kind === "author") {
+    const r = await one(`authors?slug=eq.${enc(slug)}&select=*`);
+    if (!r || r.missing) return r;
     const role = pick(r, "role");
     Object.assign(out, { title: `${pick(r, "name")}${role ? " — " + role : ""} | Blue`, desc: (pick(r, "bio") || "").slice(0, 300),
       image: abs(r.avatar_url), ogType: "profile" });
@@ -150,6 +202,19 @@ async function buildSeo(path, q, L, ctx) {
         description: pick(r, "bio") || undefined, image: abs(r.avatar_url), url: link, worksFor: ORG,
         sameAs: (r.links || []).length ? r.links : undefined } });
     out.author = r;
+  } else if (kind === "portfolio" || kind === "blog" || kind === "tag") {
+    const r = await one(`${ROUTES[kind].tbl}?slug=eq.${enc(slug)}&select=id,name_ar,name_en`);
+    if (!r || r.missing) return r;
+    const name = pick(r, "name"), any = await sb(kind === "portfolio" ? `projects?published=eq.true&category_id=eq.${r.id}&select=id&limit=1`
+      : kind === "blog" ? `posts?published=eq.true&category_id=eq.${r.id}&select=id&limit=1`
+      : `posts?published=eq.true&tag_ids=cs.{${r.id}}&select=id&limit=1`, ctx);
+    const hash = kind === "tag" ? "#" : "";
+    out.h1 = [hash + r.name_ar, hash + (r.name_en || r.name_ar)];
+    out.noindex = !!any && !any.length;   // قسم فارغ: يفتح عادي لكن لا يُفهرس حتى يُنشر فيه محتوى
+    if (kind === "portfolio") { out.title = name + (en ? " — Blue Work" : " — أعمال Blue");
+      out.desc = en ? `${name}: selected work by Blue Production House, Riyadh.` : `${name}: أعمال مختارة من إنتاج Blue في الرياض.`; }
+    else { out.title = name + (en ? " — Blue Blog" : " — مدونة Blue");
+      out.desc = en ? `Articles on ${name} from the Blue Production House blog.` : `مقالات ${name} من مدونة Blue للإنتاج المرئي.`; }
   } else return null;
 
   const faqs = (out.faqs || []).filter((f) => f && f.q_ar && f.a_ar);
@@ -160,16 +225,16 @@ async function buildSeo(path, q, L, ctx) {
 }
 
 /* ─────────── الكتابة داخل HTML ─────────── */
-function rewrite(res, s, L, path, params) {
+function rewrite(res, s, L, path) {   // path = null لصفحة 404: بدون canonical
   const en = L === "en";
-  const canonical = langUrl(L, path, params);
+  const canonical = path && langUrl(L, path);
   const setAttr = (v) => ({ element(e) { if (v) e.setAttribute("content", v); } });
-  // الروابط الداخلية تبقى في نفس اللغة
+  // روابط النسخة الإنجليزية الداخلية تبقى تحت /en
   const fixHref = { element(e) {
     const h = e.getAttribute("href");
-    if (h && /^\/(?!\/|ar\/|en\/|ar$|en$|assets\/|admin)/.test(h)) e.setAttribute("href", `/${L}${h}`);
+    if (en && h && /^\/(?!\/|ar\/|en\/|ar$|en$|assets\/|admin)/.test(h)) e.setAttribute("href", "/en" + h);
   } };
-  const alt = (l) => `<link rel="alternate" hreflang="${l}" href="${esc(langUrl(l, path, params))}">`;
+  const alt = (l) => `<link rel="alternate" hreflang="${l}" href="${esc(langUrl(l, path))}">`;
   let rw = new HTMLRewriter()
     .on("html", { element(e) { e.setAttribute("lang", L); e.setAttribute("dir", en ? "ltr" : "rtl"); } })
     .on("title", { element(e) { if (s.title) e.setInnerContent(s.title); } })
@@ -187,14 +252,18 @@ function rewrite(res, s, L, path, params) {
     .on('link[rel="canonical"], link[rel="alternate"][hreflang]', { element(e) { e.remove(); } })
     .on("a[href]", fixHref)
     .on("head", { element(e) {
-      e.append(`<link rel="canonical" href="${esc(canonical)}">` + LANGS.map(alt).join("") +
-        `<link rel="alternate" hreflang="x-default" href="${esc(langUrl("ar", path, params))}">` +
+      if (s.noindex) e.append('<meta name="robots" content="noindex,follow">', { html: true });
+      if (path) e.append(`<link rel="canonical" href="${esc(canonical)}">` + LANGS.map(alt).join("") +
+        `<link rel="alternate" hreflang="x-default" href="${esc(langUrl("ar", path))}">` +
         `<meta property="og:locale:alternate" content="${en ? "ar_SA" : "en_US"}">`, { html: true });
       const ld = s.schemas.map((o) => `<script type="application/ld+json">${json(o)}</script>`).join("");
       let extra = (s.extra || "").trim();
       if (extra && /^[\[{]/.test(extra)) extra = `<script type="application/ld+json">${extra}</script>`;
       if (ld || extra) e.append(ld + extra, { html: true });
     } });
+  if (s.h1) rw = rw.on(".phead h1", { element(e) {
+    e.setAttribute("data-ar", s.h1[0]); e.setAttribute("data-en", s.h1[1]); e.setInnerContent(s.h1[en ? 1 : 0]);
+  } });
   if (s.faqs.length) rw = rw.on("#faqs", { element(e) {
     e.removeAttribute("hidden");
     e.setInnerContent(faqHtml(s.faqs, en), { html: true });
@@ -222,39 +291,45 @@ function authorHtml(a, isEn) {
 
 /* ─────────── خريطة الموقع (تتحدّث تلقائياً من لوحة التحكم) ───────────
    /sitemap.xml فهرس يشاور على ملف لكل نوع محتوى، وكل صفحة مكتوبة بنسختيها ar و en مع hreflang */
-const SITEMAPS = ["page", "service", "project", "post", "author"];
+const SITEMAPS = ["page", "service", "project", "post", "category", "tag", "author"];
 const day = (d) => (d ? String(d).slice(0, 10) : "");
 async function sitemapUrls(kind, ctx) {
   const q = (p) => sb(p, ctx).catch(() => null).then((r) => r || []);
-  const P = (path, k, v) => [path, k ? new URLSearchParams({ [k]: v }) : null];
+  const row = (base, r, d, pr) => [`/${base}/${enc(r.slug)}`, day(d), pr];
   if (kind === "page") return [["/", "1.0"], ["/about", "0.8"], ["/services", "0.9"], ["/portfolio", "0.9"],
-    ["/blog", "0.8"], ["/contact", "0.7"], ["/reel", "0.6"]].map(([p, pr]) => [...P(p), "", pr]);
-  if (kind === "service") return (await q("services?published=eq.true&select=slug&order=sort"))
-    .map((r) => [...P("/service", "s", r.slug), "", "0.8"]);
-  if (kind === "project") return (await q("projects?published=eq.true&select=slug,updated_at&order=sort"))
-    .map((r) => [...P("/project", "w", r.slug), day(r.updated_at), "0.7"]);
+    ["/blog", "0.8"], ["/contact", "0.7"], ["/reel", "0.6"]].map(([p, pr]) => [p, "", pr]);
+  if (kind === "service") return (await q("services?published=eq.true&select=slug&order=sort")).map((r) => row("service", r, "", "0.8"));
+  if (kind === "project") return (await q("projects?published=eq.true&select=slug,updated_at&order=sort")).map((r) => row("project", r, r.updated_at, "0.7"));
   if (kind === "post") return (await q("posts?published=eq.true&select=slug,published_at,created_at&order=published_at.desc"))
-    .map((r) => [...P("/article", "a", r.slug), day(r.published_at || r.created_at), "0.7"]);
-  if (kind === "author") return (await q("authors?select=slug,created_at&order=sort"))
-    .map((r) => [...P("/author", "u", r.slug), day(r.created_at), "0.4"]);
-  return null;
+    .map((r) => row("article", r, r.published_at || r.created_at, "0.7"));
+  if (kind === "author") return (await q("authors?select=slug,created_at&order=sort")).map((r) => row("author", r, r.created_at, "0.4"));
+  // الأقسام والوسوم: التي فيها محتوى منشور فقط
+  const posts = await q("posts?published=eq.true&select=category_id,tag_ids");
+  if (kind === "tag") { const used = new Set(posts.flatMap((p) => p.tag_ids || []));
+    return (await q("tags?select=id,slug&order=sort")).filter((r) => used.has(r.id)).map((r) => row("tag", r, "", "0.4")); }
+  const [pc, bc, pr] = await Promise.all([q("categories?select=id,slug&order=sort"), q("blog_categories?select=id,slug&order=sort"),
+    q("projects?published=eq.true&select=category_id")]);
+  const up = new Set(pr.map((r) => r.category_id)), ub = new Set(posts.map((r) => r.category_id));
+  return [...pc.filter((r) => up.has(r.id)).map((r) => row("portfolio", r, "", "0.6")),
+    ...bc.filter((r) => ub.has(r.id)).map((r) => row("blog", r, "", "0.5"))];
 }
 const xmlRes = (body) => new Response(`<?xml version="1.0" encoding="UTF-8"?>\n${body}\n`,
   { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
 async function sitemap(kind, ctx) {
   if (!kind) {
     const lists = await Promise.all(SITEMAPS.map((k) => sitemapUrls(k, ctx)));
-    const items = SITEMAPS.map((k, i) => {
-      const last = lists[i].map((u) => u[2]).filter(Boolean).sort().pop();
+    const items = SITEMAPS.flatMap((k, i) => {
+      if (!lists[i].length) return [];
+      const last = lists[i].map((u) => u[1]).filter(Boolean).sort().pop();
       return `  <sitemap><loc>${SITE}/${k}-sitemap.xml</loc>${last ? `<lastmod>${last}</lastmod>` : ""}</sitemap>`;
     });
     return xmlRes(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items.join("\n")}\n</sitemapindex>`);
   }
   const rows = await sitemapUrls(kind, ctx);
-  const body = rows.flatMap(([path, params, m, pr]) => {
-    const alts = LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(langUrl(l, path, params))}"/>`).join("") +
-      `<xhtml:link rel="alternate" hreflang="x-default" href="${esc(langUrl("ar", path, params))}"/>`;
-    return LANGS.map((l) => `  <url><loc>${esc(langUrl(l, path, params))}</loc>${m ? `<lastmod>${m}</lastmod>` : ""}<priority>${pr}</priority>${alts}</url>`);
+  const body = rows.flatMap(([path, m, pr]) => {
+    const alts = LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(langUrl(l, path))}"/>`).join("") +
+      `<xhtml:link rel="alternate" hreflang="x-default" href="${esc(langUrl("ar", path))}"/>`;
+    return LANGS.map((l) => `  <url><loc>${esc(langUrl(l, path))}</loc>${m ? `<lastmod>${m}</lastmod>` : ""}<priority>${pr}</priority>${alts}</url>`);
   });
   return xmlRes(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${body.join("\n")}\n</urlset>`);
 }

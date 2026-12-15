@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@200;300;400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@200;300;400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="/assets/base.css">
 <style>
 .pvideo{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
 .pvideo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -109,12 +109,12 @@ html[lang="ar"] .nextp .t{font-family:var(--ar);font-weight:700;text-transform:n
 
 <div id="slot-footer"><p class="fnote legal" lang="ar" dir="rtl">© 2026 مؤسسة شبكة ازرق للخدمات التسويقية · الرقم الوطني الموحد 7043407464</p></div>
 
-<script src="assets/config.js"></script>
-<script src="assets/site.js"></script>
+<script src="/assets/config.js"></script>
+<script src="/assets/site.js"></script>
 <script>
-/* صفحة عمل واحدة لكل المشاريع: project.html?w=<slug> */
+/* صفحة عمل واحدة لكل المشاريع: /project/<slug> */
 whenReady(()=>{
-  const slug=new URLSearchParams(location.search).get('w');
+  const slug=pathSlug();
   const i=Math.max(0,PROJECTS.findIndex(p=>p.slug===slug)), p=PROJECTS[i];
   const t=(el,ar,en)=>{el.dataset.ar=ar; el.dataset.en=en||ar; el.textContent=ar;};
 
@@ -162,15 +162,15 @@ whenReady(()=>{
   if(blocks.length){ const pc=document.getElementById('pcase'); pc.innerHTML=blocks.join(''); pc.hidden=false; }
 
   /* زر «ابدأ مشروعك» يفتح النموذج بالخدمة الأقرب واسم المشروع */
-  const K2S={ads:'commercials',drama:'film',corp:'film',clip:'film',gfx:'motion',ai:'motion',prog:'prog'};
-  document.getElementById('pask').href=`/contact?s=${K2S[p.k]||''}&w=${p.slug}`;
+  const K2S={ads:'commercials',drama:'film',film:'film',corp:'film',clip:'film',gfx:'motion',ai:'motion',prog:'prog',programs:'prog'};
+  document.getElementById('pask').href=`/contact?s=${K2S[String(p.k).toLowerCase()]||''}&w=${p.slug}`;
 
   const others=PROJECTS.filter(q=>q!==p);
   const rel=[...others.filter(q=>q.k===p.k),...others.filter(q=>q.k!==p.k)].slice(0,3);
   document.getElementById('related').innerHTML=rel.map(q=>tile(q,'s-md')).join('');
 
   const n=PROJECTS[(i+1)%PROJECTS.length];
-  document.getElementById('pnext').href=`/project?w=${n.slug}`;
+  document.getElementById('pnext').href=`/project/${n.slug}`;
   t(document.getElementById('pnextT'),n.ar,n.en);
 });
 </script>

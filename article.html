@@ -22,9 +22,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@200;300;400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@200;300;400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="/assets/base.css">
 <script>/* مقال من قاعدة البيانات: نخفي نص دليل الأسعار الثابت قبل الرسم */
-(()=>{const s=new URLSearchParams(location.search).get('a');if(s&&s!=='production-cost')document.documentElement.classList.add('dbart');})();</script>
+(()=>{const s=location.pathname.split('/article/')[1];if(s&&s!=='production-cost')document.documentElement.classList.add('dbart');})();</script>
 <style>
 .article{max-width:780px;margin:0 auto;padding-inline:var(--pad)}
 .atitle{font-size:clamp(1.8rem,4.4vw,3rem);line-height:1.45;margin-bottom:22px}
@@ -75,7 +75,7 @@
       <span>·</span><span id="aread" data-ar="9 دقائق قراءة" data-en="9 min read">9 دقائق قراءة</span>
     </div>
 
-    <div class="cover"><img id="acover" src="assets/blog/production-cost.webp" alt=""></div>
+    <div class="cover"><img id="acover" src="/assets/blog/production-cost.webp" alt=""></div>
 
     <div class="toc" id="atoc">
       <b data-ar="محتويات المقال" data-en="IN THIS ARTICLE">محتويات المقال</b>
@@ -166,12 +166,13 @@
 <div data-slot="cta"></div>
 <div id="slot-footer"><p class="fnote legal" lang="ar" dir="rtl">© 2026 مؤسسة شبكة ازرق للخدمات التسويقية · الرقم الوطني الموحد 7043407464</p></div>
 
-<script src="assets/config.js"></script>
-<script src="assets/site.js"></script>
+<script src="/assets/config.js"></script>
+<script src="/assets/site.js"></script>
 <script>
 whenReady(()=>{
-  const slug=new URLSearchParams(location.search).get('a')||'production-cost';
+  const slug=pathSlug();
   const art=ARTICLES.find(x=>x.slug===slug)||ARTICLES[0];
+  document.documentElement.classList.toggle('dbart',!art.local);
   const isAr=()=>document.documentElement.lang!=='en';
   const $=id=>document.getElementById(id);
   const setTxt=(el,ar,en)=>{ el.dataset.ar=ar; el.dataset.en=en; el.textContent=isAr()?ar:en; };
@@ -186,18 +187,18 @@ whenReady(()=>{
   setAlt(); if(art.imgTitle) $('acover').title=art.imgTitle;
   /* الكاتب: رابط لصفحته */
   if(art.author){ const au=art.author, ini=(au.name_en||au.name_ar||'B').trim()[0];
-    $('aauth').outerHTML=`<a class="au" id="aauth" href="/author?u=${esc(au.slug)}" rel="author">${au.avatar_url
+    $('aauth').outerHTML=`<a class="au" id="aauth" href="/author/${esc(au.slug)}" rel="author">${au.avatar_url
       ?`<img class="av" style="object-fit:cover" src="${esc(relImg(au.avatar_url))}" alt="">`:`<span class="av">${esc(ini)}</span>`}
       <span data-ar="${esc(au.name_ar)}" data-en="${esc(au.name_en||au.name_ar)}">${esc(au.name_ar)}</span></a>`; }
   /* الوسوم */
   if(art.tags&&art.tags.length){ $('atags').hidden=false;
-    $('atags').innerHTML=art.tags.map(t=>`<span data-ar="#${esc(t.name_ar)}" data-en="#${esc(t.name_en||t.name_ar)}">#${esc(t.name_ar)}</span>`).join(''); }
+    $('atags').innerHTML=art.tags.map(t=>`<a href="/tag/${esc(t.slug)}" data-ar="#${esc(t.name_ar)}" data-en="#${esc(t.name_en||t.name_ar)}">#${esc(t.name_ar)}</a>`).join(''); }
   const docTitle=()=>{ document.title=isAr()?(art.seo_t_ar||art.ar+' — Blue'):(art.seo_t_en||art.en+' — Blue'); setAlt(); };
   docTitle();
   const md=document.querySelector('meta[name="description"]')||document.head.appendChild(Object.assign(document.createElement('meta'),{name:'description'}));
-  md.content=art.seo_d_ar||art.exar;
+  md.content=isAr()?(art.seo_d_ar||art.exar):(art.seo_d_en||art.exen);
   const can=document.querySelector('link[rel="canonical"]')||document.head.appendChild(Object.assign(document.createElement('link'),{rel:'canonical'}));
-  can.href=`https://blue-network.sa/${isAr()?'ar':'en'}/article?a=${art.slug}`;
+  can.href=`https://blue-network.sa${isAr()?'':'/en'}/article/${encodeURIComponent(art.slug)}`;
 
   /* مشاركة */
   const url=can.href, t=encodeURIComponent(art.ar);

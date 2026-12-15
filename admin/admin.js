@@ -64,6 +64,12 @@ const COVER_META = [{n:'cover_alt', t:'text', i18n:true, label:'وصف الصو�
     hint:'يصف الصورة لمحركات البحث وقارئات الشاشة. اتركه فارغاً لاستخدام العنوان.'},
   {n:'cover_title', t:'text', label:'عنوان الصورة (يظهر عند المرور عليها)'}];
 
+/* آخر جزء من رابط الصفحة. فارغ = يتولّد من الاسم الإنجليزي. تغييره يحوّل الرابط القديم للجديد 301 تلقائياً */
+const SLUG = (path, from) => ({n:'slug', t:'slug', from, path, label:'رابط الصفحة (آخر جزء من الـ URL)'});
+const slugCol = (path, pub = () => true) => ({h:'الرابط', render:r => !r.slug ? '—' : pub(r)
+  ? `<a class="sluglnk" href="${path}${encodeURIComponent(r.slug)}" target="_blank" rel="noopener" dir="ltr" onclick="event.stopPropagation()">${path}${esc(r.slug)}</a>`
+  : `<span class="sluglnk" dir="ltr">${path}${esc(r.slug)}</span>`});
+
 const SECTIONS = {
   dash: { label:'نظرة عامة', icon:I.home, custom:'dash' },
 
@@ -78,6 +84,7 @@ const SECTIONS = {
       {h:'المشروع', render:r =>
         `<div class="ttl">${esc(r.title_ar)}</div><div class="sub">${esc(r.title_en)}</div>`},
       {h:'التصنيف', render:r => esc(r._cat || '—')},
+      slugCol('/project/', r => r.published),
       {h:'السنة', render:r => r.year || '—'},
       {h:'الحالة', render:r =>
         (r.published ? '<span class="pill on">منشور</span>' : '<span class="pill off">مخفي</span>') +
@@ -85,7 +92,7 @@ const SECTIONS = {
     ],
     fields:[
       {n:'title', t:'text', i18n:true, label:'عنوان المشروع', req:true},
-      {n:'slug',  t:'slug', from:'title_en', auto:true},
+      SLUG('/project/','title_en'),
       {g:[{n:'category_id', t:'ref', ref:'categories', label:'التصنيف'},
           {n:'year', t:'number', label:'السنة', ph:'2025'},
           {n:'client', t:'text', i18n:true, keys:{ar:'client', en:'client_en'}, label:'اسم العميل'}]},
@@ -113,10 +120,12 @@ const SECTIONS = {
     cols:[
       {h:'التصنيف', render:r =>
         `<div class="ttl">${esc(r.name_ar)}</div><div class="sub">${esc(r.name_en)}</div>`},
+      slugCol('/portfolio/'),
       {h:'الترتيب', render:r => r.sort}
     ],
     fields:[
       {n:'name', t:'text', i18n:true, label:'اسم التصنيف', req:true},
+      SLUG('/portfolio/','name_en'),
       {n:'key',  t:'slug', from:'name_en', auto:true},
       {n:'sort', t:'number', label:'الترتيب', def:0,
        hint:'ترتيب الزر في فلاتر صفحة الأعمال. الأصغر يظهر أولاً.'}
@@ -147,13 +156,14 @@ const SECTIONS = {
     cols:[
       {h:'الخدمة', render:r =>
         `<div class="ttl">${esc(r.title_ar)}</div><div class="sub">${esc(r.title_en)}</div>`},
+      slugCol('/service/', r => r.published),
       {h:'المرحلة', render:r => esc(r._phase || '—')},
       {h:'الحالة', render:r =>
         r.published ? '<span class="pill on">منشور</span>' : '<span class="pill off">مخفي</span>'}
     ],
     fields:[
       {n:'title', t:'text', i18n:true, label:'اسم الخدمة', req:true},
-      {n:'slug', t:'slug', from:'title_en', auto:true},
+      SLUG('/service/','title_en'),
       {n:'phase_id', t:'ref', ref:'service_phases', label:'المرحلة'},
       {n:'desc', t:'textarea', i18n:true, label:'وصف مختصر', rows:2, hint:'سطر يظهر في قائمة الخدمات.'},
       SEO_BOX('مقدّمة الخدمة'),
@@ -181,6 +191,7 @@ const SECTIONS = {
         : `<div class="nothumb">▣</div>`},
       {h:'المقال', render:r =>
         `<div class="ttl">${esc(r.title_ar)}</div><div class="sub">${esc(r.title_en)}</div>`},
+      slugCol('/article/', r => r.published),
       {h:'التاريخ', render:r => r.published_at
         ? new Date(r.published_at).toLocaleDateString('ar-EG',
             {year:'numeric',month:'short',day:'numeric'}) : '—'},
@@ -189,7 +200,7 @@ const SECTIONS = {
     ],
     fields:[
       {n:'title', t:'text', i18n:true, label:'عنوان المقال', req:true},
-      {n:'slug', t:'slug', from:'title_en', auto:true},
+      SLUG('/article/','title_en'),
       {n:'excerpt', t:'textarea', i18n:true, label:'مقتطف', rows:3},
       SEO_BOX('المقتطف'),
       {n:'body', t:'md', i18n:true, label:'نص المقال', rows:16},
@@ -211,10 +222,12 @@ const SECTIONS = {
     order:[{col:'sort'}],
     cols:[
       {h:'القسم', render:r => `<div class="ttl">${esc(r.name_ar)}</div><div class="sub">${esc(r.name_en)}</div>`},
+      slugCol('/blog/'),
       {h:'الترتيب', render:r => r.sort}
     ],
     fields:[
       {n:'name', t:'text', i18n:true, label:'اسم القسم', req:true},
+      SLUG('/blog/','name_en'),
       {n:'key', t:'slug', from:'name_en', auto:true},
       {n:'sort', t:'number', label:'الترتيب', def:0, hint:'الأصغر يظهر أولاً.'}
     ]
@@ -226,11 +239,12 @@ const SECTIONS = {
     order:[{col:'sort'},{col:'name_ar'}],
     cols:[
       {h:'الوسم', render:r => `<div class="ttl">#${esc(r.name_ar)}</div><div class="sub">${esc(r.name_en)}</div>`},
+      slugCol('/tag/'),
       {h:'الترتيب', render:r => r.sort}
     ],
     fields:[
       {n:'name', t:'text', i18n:true, label:'اسم الوسم', req:true},
-      {n:'slug', t:'slug', from:'name_en', auto:true},
+      SLUG('/tag/','name_en'),
       {n:'sort', t:'number', label:'الترتيب', def:0}
     ]
   },
@@ -242,11 +256,11 @@ const SECTIONS = {
     cols:[
       {h:'', render:r => r.avatar_url ? `<img class="thumb" style="border-radius:50%;width:44px" src="${esc(r.avatar_url)}">` : `<div class="nothumb">●</div>`},
       {h:'الكاتب', render:r => `<div class="ttl">${esc(r.name_ar)}</div><div class="sub">${esc(r.role_ar || '')}</div>`},
-      {h:'الصفحة', render:r => r.slug ? `<a href="/author?u=${esc(r.slug)}" target="_blank" rel="noopener" dir="ltr">/author?u=${esc(r.slug)}</a>` : '—'}
+      slugCol('/author/')
     ],
     fields:[
       {n:'name', t:'text', i18n:true, label:'الاسم', req:true},
-      {n:'slug', t:'slug', from:'name_en', auto:true},
+      SLUG('/author/','name_en'),
       {n:'role', t:'text', i18n:true, label:'المسمّى الوظيفي'},
       {n:'bio', t:'textarea', i18n:true, label:'نبذة', rows:6},
       {n:'avatar_url', t:'image', label:'الصورة الشخصية'},
@@ -590,6 +604,10 @@ function fieldHTML(f, v, lang) {
 
   const cnt = f.count ? `<span class="cnt" data-cnt="${name}" data-max="${f.count}"></span>` : '';
   switch (f.t) {
+    case 'slug':
+      return `<div class="field">${lbl}<div class="slugrow" dir="ltr"><span class="pre">blue-network.sa${f.path}</span>
+        <input class="inp" data-f="${name}" dir="ltr" value="${esc(val)}" placeholder="يتولّد من الاسم الإنجليزي" spellcheck="false" autocapitalize="off"></div>
+        <div class="slugprev" data-slugprev="${name}" data-path="${f.path}" data-old="${esc(val)}"></div></div>`;
     case 'md':
       return `<div class="field">${lbl}<div class="mdbar" data-md="${name}">${MD_TOOLS.map(([a, t, ic]) =>
           `<button type="button" data-mda="${a}" title="${t}">${ic}</button>`).join('')}</div>
@@ -784,16 +802,26 @@ function wire(k) {
   });
   wireExtras(k);
 
-  // توليد المعرّف تلقائياً
+  // رابط الصفحة: يتولّد من الاسم الإنجليزي للعناصر الجديدة حتى يكتبه المحرر بنفسه، مع معاينة للرابطين
   const s = SECTIONS[k];
-  flat(s.fields).filter(f => f.t === 'slug' && f.from).forEach(f => {
-    const src = M.querySelector(`[data-f="${f.from}"]`);
-    const dst = M.querySelector(`[data-f="${f.n}"]`);
-    if (src && dst) src.addEventListener('input', () => {
+  flat(s.fields).filter(f => f.t === 'slug' && f.path).forEach(f => {
+    const src = M.querySelector(`[data-f="${f.from}"]`), dst = M.querySelector(`[data-f="${f.n}"]`);
+    const box = M.querySelector(`[data-slugprev="${f.n}"]`);
+    if (!dst || dst.dataset.wired) return;
+    dst.dataset.wired = '1';
+    const show = () => {
+      const v = slugify(dst.value), old = box.dataset.old, u = `https://blue-network.sa`;
+      box.innerHTML = !v ? '<span>اتركه فارغاً ليتولّد من الاسم الإنجليزي.</span>'
+        : `<span>عربي: <bdi dir="ltr">${u}${f.path}${esc(v)}</bdi></span><span>إنجليزي: <bdi dir="ltr">${u}/en${f.path}${esc(v)}</bdi></span>`
+          + (old && v !== old ? `<span class="chg">الرابط القديم <bdi dir="ltr">${f.path}${esc(old)}</bdi> هيتحوّل للجديد تلقائياً (301) بعد الحفظ.</span>` : '');
+    };
+    if (src && !dst.value) src.addEventListener('input', () => {
       if (dst.dataset.touched) return;
-      dst.value = slugify(src.value); formState[f.n] = dst.value;
+      dst.value = slugify(src.value); formState[f.n] = dst.value; show();
     });
-    if (dst) dst.addEventListener('input', () => dst.dataset.touched = '1');
+    dst.addEventListener('input', () => { dst.dataset.touched = dst.value ? '1' : ''; show(); });
+    dst.addEventListener('blur', () => { dst.value = slugify(dst.value); formState[f.n] = dst.value; show(); });
+    show();
   });
 
   // الرفع
@@ -860,8 +888,8 @@ function wireExtras(k) {
     const t = b.dataset.quick;
     const ar = (prompt('الاسم بالعربية:') || '').trim(); if (!ar) return;
     const en = (prompt('الاسم بالإنجليزية:') || '').trim();
-    const keyCol = t === 'blog_categories' ? 'key' : 'slug';
-    const row = { name_ar: ar, name_en: en || null, [keyCol]: (slugify(en || ar) || 'x') + '-' + Date.now().toString(36).slice(-3) };
+    const row = { name_ar: ar, name_en: en || null, slug: await freeSlug(t, 'slug', slugify(en || ar) || 'x') };
+    if (t === 'blog_categories') row.key = `${row.slug}-${Date.now().toString(36).slice(-3)}`;
     const { data, error } = await sb.from(t).insert(row).select().single();
     if (error) return toast('تعذّرت الإضافة: ' + error.message, 'bad');
     delete cache[t]; await lookup(t);
@@ -900,8 +928,16 @@ async function handleFiles(name, files, multi, drop, k) {
   } finally { bar.classList.remove('on'); fill.style.width = '0'; }
 }
 
-const slugify = s => String(s || '').toLowerCase().trim()
-  .replace(/[^a-z0-9؀-ۿ\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').slice(0, 60);
+/* حروف وأرقام (إنجليزي أو عربي) وشرطات فقط */
+const slugify = s => String(s || '').toLowerCase().normalize('NFC').replace(/[\u064B-\u0652\u0640'’]/g, '')
+  .replace(/[^a-z0-9\u0621-\u064A\u0660-\u0669]+/g, '-').slice(0, 70).replace(/^-+|-+$/g, '');
+/* أول رابط متاح: film ثم film-2 … */
+async function freeSlug(table, col, base) {
+  const { data } = await sb.from(table).select(col).like(col, `${base}%`);
+  const used = new Set((data || []).map(r => r[col]));
+  let v = base, i = 2; while (used.has(v)) v = `${base}-${i++}`;
+  return v;
+}
 
 async function save(k, row, skipEn = false) {
   const s = SECTIONS[k], btn = $('#mSave');
@@ -955,15 +991,21 @@ async function save(k, row, skipEn = false) {
     $('#enSkip').onclick = () => save(k, row, true);
     return;
   }
-  // المعرّف في الرابط: يُولَّد من العنوان الإنجليزي عند الإضافة، ويبقى ثابتاً بعدها حتى لا تتعطّل الروابط
-  for (const f of flat(s.fields).filter(f => f.auto)) {
-    if (filled(f.n) || row) { if (row) delete payload[f.n]; if (row || filled(f.n)) continue; }
+  // الروابط: ما كتبه المحرر كما هو (مع منع التكرار)، والفارغ يتولّد من الاسم الإنجليزي.
+  // الحقول auto معرّفات داخلية تُولَّد مرة واحدة ولا تتغيّر.
+  for (const f of flat(s.fields).filter(f => f.t === 'slug')) {
+    if (f.auto && row) { delete payload[f.n]; continue; }
+    const typed = f.auto ? '' : slugify(payload[f.n]);
+    if (typed) {
+      payload[f.n] = typed;
+      if (row && typed === row[f.n]) continue;
+      const { data: dup } = await sb.from(s.table).select('id').eq(f.n, typed).limit(1);
+      if (dup?.length && dup[0].id !== row?.id) { showLang('ar', f.n); return toast(`الرابط «${typed}» مستخدم من قبل. اختر رابطاً آخر.`, 'bad'); }
+      continue;
+    }
+    if (row?.[f.n]) { delete payload[f.n]; continue; }   // مسح الخانة في عنصر موجود = يبقى رابطه كما هو
     const base = slugify(payload[f.from]) || slugify(payload[f.from.replace(/_en$/, '_ar')]) || `item-${Date.now().toString(36)}`;
-    const { data: taken } = await sb.from(s.table).select(f.n).like(f.n, `${base}%`);
-    const used = new Set((taken || []).map(r => r[f.n]));
-    let slug = base, i = 2;
-    while (used.has(slug)) slug = `${base}-${i++}`;
-    payload[f.n] = slug;
+    payload[f.n] = await freeSlug(s.table, f.n, base);
   }
 
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
@@ -974,7 +1016,7 @@ async function save(k, row, skipEn = false) {
 
   if (error) {
     return toast(/duplicate|unique/i.test(error.message)
-      ? 'المعرّف مستخدم من قبل. غيّره وحاول مرة أخرى.'
+      ? 'الرابط مستخدم من قبل. غيّره وحاول مرة أخرى.'
       : 'تعذّر الحفظ: ' + error.message, 'bad');
   }
   toast(row ? 'تم حفظ التعديلات' : 'تمت الإضافة');

@@ -108,16 +108,21 @@ const PROJECTS = [
   sen:''}
 ];
 
+/* أجزاء الرابط بدون اللغة: /en/service/film ← ['service','film'] */
+const pathParts=()=>location.pathname.replace(/^\/(ar|en)(?=\/|$)/,'').split('/').filter(Boolean)
+  .map(x=>{ try{ return decodeURIComponent(x); }catch(e){ return x; } });
+const pathSlug=()=>pathParts()[1]||'';
+
 const CATS = [
- {k:'all', ar:'الكل', en:'All'}, {k:'ads', ar:'إعلانات', en:'Commercials'},
- {k:'drama', ar:'دراما', en:'Drama'}, {k:'gfx', ar:'جرافيك', en:'Graphics'},
- {k:'corp', ar:'أفلام مؤسسية', en:'Corporate'},
- {k:'clip', ar:'كليبات', en:'Clips'}, {k:'prog', ar:'برامج', en:'Programs'},
- {k:'ai', ar:'AI', en:'AI'}
+ {k:'all', ar:'الكل', en:'All'}, {k:'ads', slug:'commercials', ar:'إعلانات', en:'Commercials'},
+ {k:'drama', slug:'drama', ar:'دراما', en:'Drama'}, {k:'gfx', slug:'graphics', ar:'جرافيك', en:'Graphics'},
+ {k:'corp', slug:'corporate', ar:'أفلام مؤسسية', en:'Corporate'},
+ {k:'clip', slug:'clips', ar:'كليبات', en:'Clips'}, {k:'prog', slug:'programs', ar:'برامج', en:'Programs'},
+ {k:'ai', slug:'ai', ar:'AI', en:'AI'}
 ];
 PROJECTS.forEach(p=>{
   const c=CATS.find(c=>c.k===p.k); p.car=c.ar; p.cen=c.en;
-  p.img=`assets/work/${p.slug}.webp`;
+  p.img=`/assets/work/${p.slug}.webp`;
 });
 
 /* الخدمات موزّعة على مراحل الإنتاج — بدون ترقيم */
@@ -168,7 +173,7 @@ const PHASES = [
 /* قائمة مسطّحة تُستخدم في الصفحة الرئيسية */
 const SERVICES = PHASES.flatMap(p=>p.items);
 
-/* تفاصيل صفحة كل خدمة (service.html?s=slug): مقدّمة، ما يشمله العمل، وأعمال ذات صلة.
+/* تفاصيل صفحة كل خدمة (/service/slug): مقدّمة، ما يشمله العمل، وأعمال ذات صلة.
    الوصف نطاق عمل فقط — لا أسعار ولا مُدد ولا أرقام بدون تأكيد */
 const SVC_DETAIL = {
  ideas:{w:['child-right','asrarco','muhaidib'],
@@ -301,7 +306,7 @@ const CLIENTS = [
  {f:'dar-sas',s:1.15,ar:'دار ساس الأمنية',en:'Dar SAS Security'}
 ];
 const logoImg = c =>
-  `<img src="assets/clients/${c.f}.webp" alt="${c.en}" style="--s:${c.s}" loading="lazy" decoding="async">`;
+  `<img src="/assets/clients/${c.f}.webp" alt="${c.en}" style="--s:${c.s}" loading="lazy" decoding="async">`;
 
 /* ─────────── الترويسة ─────────── */
 const NAV = [
@@ -321,7 +326,7 @@ function buildHeader(current){
   }).join('');
   return `<header class="site" id="hd">
     <a href="/" class="mark" aria-label="${BRAND.name}">
-      <img src="assets/logo-mark.svg" alt="${BRAND.name}"></a>
+      <img src="/assets/logo-mark.svg" alt="${BRAND.name}"></a>
     <nav class="mainnav">${links}</nav>
     <div class="hactions">
       <button class="langbtn" id="lang">EN</button>
@@ -345,7 +350,7 @@ const soc=(k,u,l)=>`<a href="${u}" target="_blank" rel="noopener" aria-label="${
 function buildFooter(){
   return `<footer class="site">
     <div class="wrap" style="padding-inline:0">
-      <div class="flogo"><img src="assets/logo-full.svg" alt="${BRAND.name}"></div>
+      <div class="flogo"><img src="/assets/logo-full.svg" alt="${BRAND.name}"></div>
       <div class="fgrid">
         <div class="fcol">
           <b data-ar="البريد الإلكتروني" data-en="EMAIL">البريد الإلكتروني</b>
@@ -512,33 +517,33 @@ function buildCTA(){
 /* ── المقالات: قائمة واحدة لكل الصفحات. النص الكامل في جدول posts بـ Supabase،
    ما عدا دليل الأسعار المكتوب داخل article.html ── */
 const BLOG_CATS = [
- {k:'all',ar:'الكل',en:'All'},{k:'tips',ar:'نصائح الإنتاج',en:'Production Tips'},
- {k:'mkt',ar:'التسويق بالفيديو',en:'Video Marketing'},{k:'motion',ar:'موشن وأنيميشن',en:'Motion'}
+ {k:'all',ar:'الكل',en:'All'},{k:'tips',slug:'production-tips',ar:'نصائح الإنتاج',en:'Production Tips'},
+ {k:'mkt',slug:'video-marketing',ar:'التسويق بالفيديو',en:'Video Marketing'},{k:'motion',slug:'motion',ar:'موشن وأنيميشن',en:'Motion'}
 ];
 const ARTICLES = [
- {slug:'production-cost', k:'mkt', r:9, dar:'12 أكتوبر 2026', den:'Oct 12, 2026', img:'assets/blog/production-cost.webp', local:true,
+ {slug:'production-cost', k:'mkt', r:9, dar:'12 أكتوبر 2026', den:'Oct 12, 2026', img:'/assets/blog/production-cost.webp', local:true,
   ar:'كم تكلفة إنتاج فيديو إعلاني في السعودية؟ دليل الأسعار 2026',
   en:'How much does a commercial video cost in Saudi Arabia? 2026 pricing guide',
   exar:'تفصيل واقعي لبنود التكلفة — من أجور الفريق والمعدّات إلى المواقع وما بعد الإنتاج — مع نطاقات أسعار لثلاثة مستويات من الإنتاج.',
   exen:'A realistic breakdown of cost items — crew, equipment, locations and post — with price ranges across three production tiers.'},
- {slug:'choosing-production-company', k:'tips', r:7, dar:'12 أكتوبر 2026', den:'Oct 12, 2026', img:'assets/blog/choose-company.webp',
+ {slug:'choosing-production-company', k:'tips', r:7, dar:'12 أكتوبر 2026', den:'Oct 12, 2026', img:'/assets/blog/choose-company.webp',
   ar:'كيف تختار شركة إنتاج فيديو لمشروعك؟', en:'How to choose a video production company',
   exar:'خمسة معايير عملية تساعدك على تقييم أي شركة إنتاج قبل التوقيع، من الشوريل إلى طريقة إدارة الميزانية.',
   exen:'Five practical criteria to evaluate any production house before you sign.'},
- {slug:'motion-vs-filming', k:'motion', r:6, dar:'2 سبتمبر 2026', den:'Sep 2, 2026', img:'assets/blog/motion-vs-film.webp',
+ {slug:'motion-vs-filming', k:'motion', r:6, dar:'2 سبتمبر 2026', den:'Sep 2, 2026', img:'/assets/blog/motion-vs-film.webp',
   ar:'متى تختار الموشن جرافيك بدل التصوير؟', en:'When to choose motion graphics over filming',
   exar:'ثلاث حالات يكون فيها الأنيميشن أسرع وأرخص وأوضح من التصوير الحقيقي.',
   exen:'Three cases where animation is faster, cheaper and clearer than live action.'},
- {slug:'creative-brief-essentials', k:'tips', r:8, dar:'20 أغسطس 2026', den:'Aug 20, 2026', img:'assets/blog/creative-brief.webp',
+ {slug:'creative-brief-essentials', k:'tips', r:8, dar:'20 أغسطس 2026', den:'Aug 20, 2026', img:'/assets/blog/creative-brief.webp',
   ar:'ما الذي يجب أن يحتويه موجز المشروع الإبداعي؟', en:'What a creative brief must contain',
   exar:'نموذج موجز جاهز يختصر أسابيع من المراجعات ويضمن أن يصل العمل لما تتخيّله.',
   exen:'A ready brief template that saves weeks of revisions.'},
- {slug:'aspect-ratios-2026', k:'mkt', r:5, dar:'5 أغسطس 2026', den:'Aug 5, 2026', img:'assets/blog/aspect-ratios.webp',
+ {slug:'aspect-ratios-2026', k:'mkt', r:5, dar:'5 أغسطس 2026', den:'Aug 5, 2026', img:'/assets/blog/aspect-ratios.webp',
   ar:'مقاسات الفيديو لكل منصة في 2026', en:'Video aspect ratios for every platform in 2026',
   exar:'جدول مرجعي سريع بالمقاسات والمدد المثالية لكل منصة.',
   exen:'A quick reference table of ratios and ideal durations per platform.'}
 ];
-ARTICLES.forEach(a=>{ const c=BLOG_CATS.find(c=>c.k===a.k); a.car=c.ar; a.cen=c.en; a.url=`/article?a=${a.slug}`; });
+ARTICLES.forEach(a=>{ const c=BLOG_CATS.find(c=>c.k===a.k); a.car=c.ar; a.cen=c.en; a.url=`/article/${a.slug}`; });
 
 function postCard(a, more=true){
   return `<a class="post" href="${a.url}">
@@ -594,9 +599,33 @@ function buildLogos(){
     <div class="cl-grp">${row}</div><div class="cl-grp" aria-hidden="true">${row}</div></div></section>`;
 }
 
+/* شريط أقسام كل قسم فيه رابط حقيقي: الضغط يفلتر بدون إعادة تحميل ويغيّر الرابط،
+   وفتح الرابط مباشرة يعرض القسم نفسه */
+function catNav(box, cats, base, pick, t){
+  box.innerHTML=cats.map(c=>`<a href="${base}${c.k==='all'?'':'/'+c.slug}" data-k="${c.k}" data-ar="${c.ar}" data-en="${c.en}">${c.ar}</a>`).join('');
+  const h1=document.querySelector('.phead h1');
+  const show=first=>{
+    const [root,slug]=pathParts(), en=document.documentElement.lang==='en';
+    if('/'+root!==base){ pick(null); return; }   /* صفحة وسم: لا قسم محدد */
+    const c=cats.find(x=>slug&&x.slug===slug)||cats[0], all=c.k==='all';
+    box.querySelectorAll('a').forEach(a=>{ const on=a.dataset.k===c.k;
+      a.classList.toggle('on',on); on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); });
+    pick(c.k);
+    if(first && !(all && slug)) return;   /* الخادم كتب العنوان بالفعل */
+    if(h1){ h1.dataset.ar=all?t.h1[0]:c.ar; h1.dataset.en=all?t.h1[1]:c.en; h1.textContent=en?h1.dataset.en:h1.dataset.ar; }
+    document.title=all?t.title[+en]:(en?c.en:c.ar)+t.suffix[+en];
+  };
+  box.addEventListener('click',e=>{
+    const a=e.target.closest('a'); if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.button) return;
+    e.preventDefault(); if(a.href!==location.href) history.pushState(null,'',a.href); show();
+  });
+  addEventListener('popstate',()=>{ if('/'+pathParts()[0]===base) show(); else location.reload(); });
+  show(true);
+}
+
 function tile(p, size=''){
   const [w,h]=String(p.r||'16/9').split('/').map(Number);
-  return `<a href="/project?w=${p.slug}" class="tile ${size}${h>w?' pt':''}" data-k="${p.k}">
+  return `<a href="/project/${p.slug}" class="tile ${size}${h>w?' pt':''}" data-k="${p.k}">
     <img src="${p.img}" alt="" loading="lazy" decoding="async">
     <span class="play"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
     <span class="ov"><span class="c" data-ar="${p.car}" data-en="${p.cen}">${p.car}</span>
@@ -728,14 +757,20 @@ document.addEventListener('DOMContentLoaded',()=>{
   document.querySelectorAll('[data-filters]').forEach(box=>{
     const target=document.querySelector(box.dataset.filters);
     /* زر «الكل» + التصنيفات التي فيها مشاريع منشورة فقط */
-    box.innerHTML=CATS.filter(c=>c.k==='all'||PROJECTS.some(p=>p.k===c.k)).map((c,i)=>
+    const list=CATS.filter(c=>c.k==='all'||PROJECTS.some(p=>p.k===c.k));
+    const filter=k=>{
+      target.querySelectorAll('.tile').forEach(t=>t.classList.toggle('hide', k!=='all' && t.dataset.k!==k));
+      layMosaic(target);
+    };
+    /* صفحة الأعمال: لكل تصنيف رابط خاص (/portfolio/drama) */
+    if(pathParts()[0]==='portfolio') return catNav(box,list,'/portfolio',filter,
+      {h1:['أعمالنا','OUR WORK'], title:['أعمالنا — Blue','Work — Blue'], suffix:[' — أعمال Blue',' — Blue Work']});
+    box.innerHTML=list.map((c,i)=>
       `<button class="${i===0?'on':''}" data-k="${c.k}" data-ar="${c.ar}" data-en="${c.en}">${c.ar}</button>`).join('');
     box.addEventListener('click',e=>{
       const b=e.target.closest('button'); if(!b) return;
       box.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
-      target.querySelectorAll('.tile').forEach(t=>
-        t.classList.toggle('hide', b.dataset.k!=='all' && t.dataset.k!==b.dataset.k));
-      layMosaic(target);
+      filter(b.dataset.k);
     });
   });
 
@@ -749,22 +784,20 @@ document.addEventListener('DOMContentLoaded',()=>{
     document.querySelectorAll('[data-ar]').forEach(el=>el.textContent=ar?el.dataset.ar:el.dataset.en);
     applyAlts();
   };
-  /* لكل لغة رابط ثابت: /ar/... و /en/... — اللغة تُؤخذ من الرابط، وزر اللغة يفتح نفس الصفحة باللغة الأخرى */
+  /* العربية على الدومين نفسه (/about) والإنجليزية تحت /en (/en/about) — اللغة تُؤخذ من الرابط، وزر اللغة يفتح نفس الصفحة باللغة الأخرى */
   const isAr=!/^\/en(\/|$)/.test(location.pathname);
-  const L=isAr?'ar':'en';
-  try{localStorage.setItem('bph_lang',L)}catch(e){}
   /* الروابط الداخلية (حتى اللي بتتبني بالجافاسكربت) تفضل في نفس اللغة */
   const fixLinks=()=>document.querySelectorAll('a[href^="/"]').forEach(a=>{
     const h=a.getAttribute('href');
-    if(!/^\/(\/|ar\/|en\/|ar$|en$|assets\/|admin)/.test(h)) a.setAttribute('href','/'+L+h);
+    if(!/^\/(\/|ar\/|en\/|ar$|en$|assets\/|admin)/.test(h)) a.setAttribute('href','/en'+h);
   });
-  fixLinks();
-  new MutationObserver(fixLinks).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['href']});
+  if(!isAr){ fixLinks();
+    new MutationObserver(fixLinks).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['href']}); }
   apply(isAr);
   const lb=document.getElementById('lang');
   if(lb) lb.onclick=()=>{
     const rest=location.pathname.replace(/^\/(ar|en)(?=\/|$)/,'')||'/';
-    location.href='/'+(isAr?'en':'ar')+(rest==='/'?'/':rest)+location.search+location.hash;
+    location.href=(isAr?'/en':'')+rest+location.search+location.hash;
   };
   window.applyLang=()=>apply(isAr);
   setTimeout(()=>apply(isAr),0);
@@ -786,16 +819,16 @@ function videoRef(u){
 /* التصنيفات: الأسماء والترتيب من لوحة التحكم */
 function setCats(rows){
   if(!Array.isArray(rows) || !rows.length) return;
-  CATS.splice(1, CATS.length-1, ...rows.filter(r=>r.key).map(r=>({k:r.key, ar:r.name_ar, en:r.name_en||r.name_ar})));
+  CATS.splice(1, CATS.length-1, ...rows.filter(r=>r.key).map(r=>({k:r.key, slug:r.slug, ar:r.name_ar, en:r.name_en||r.name_ar})));
 }
-/* مسار الصورة نسبي داخل الموقع (assets/…) والروابط الخارجية كما هي */
-const relImg=u=>u ? u.replace(/^\/(?=assets\/)/,'') : '';
+/* مسار الصورة يبدأ من جذر الموقع (/assets/…) والروابط الخارجية كما هي */
+const relImg=u=>u ? u.replace(/^(?=assets\/)/,'/') : '';
 function setProjects(rows){
   if(!Array.isArray(rows)) return;
   const list=rows.filter(r=>r.slug).map(r=>{
     const c=r.categories||{};
     let cat=CATS.find(x=>x.k===c.key);
-    if(!cat && c.key){ cat={k:c.key, ar:c.name_ar, en:c.name_en||c.name_ar}; CATS.push(cat); }
+    if(!cat && c.key){ cat={k:c.key, slug:c.slug, ar:c.name_ar, en:c.name_en||c.name_ar}; CATS.push(cat); }
     if(!cat) cat={k:'other', ar:'أعمال', en:'Work'};
     const p=Object.assign({
       slug:r.slug, k:cat.k, car:cat.ar, cen:cat.en,
@@ -803,7 +836,7 @@ function setProjects(rows){
       y:r.year||new Date(r.created_at).getFullYear(), d:r.duration||0, r:r.ratio||'16/9',
       cl_ar:r.client||'', cl_en:r.client_en||r.client||'',
       sar:r.summary_ar||'', sen:r.summary_en||r.summary_ar||'',
-      img:relImg(r.cover_url)||'assets/og.jpg'
+      img:relImg(r.cover_url)||'/assets/og.jpg'
     }, videoRef(r.video_url));
     if(r.featured) p.featured=true;
     if(r.body_ar){ p.brief_ar=r.body_ar; p.brief_en=r.body_en||''; }
@@ -813,11 +846,11 @@ function setProjects(rows){
   PROJECTS.splice(0, PROJECTS.length, ...list);
 }
 /* مقالات نصّها مكتوب داخل article.html نفسه */
-const LOCAL_ARTICLES=['production-cost'];
+const LOCAL_ARTICLE='3e8a570e-957b-4e33-ad55-78fb1e7a9ee3'; /* رقم المقال ثابت حتى لو تغيّر رابطه */
 const TAGS={};
 function setBlogCats(rows){
   if(!Array.isArray(rows) || !rows.length) return;
-  BLOG_CATS.splice(1, BLOG_CATS.length-1, ...rows.filter(r=>r.key).map(r=>({k:r.key, ar:r.name_ar, en:r.name_en||r.name_ar})));
+  BLOG_CATS.splice(1, BLOG_CATS.length-1, ...rows.filter(r=>r.key).map(r=>({k:r.key, slug:r.slug, ar:r.name_ar, en:r.name_en||r.name_ar})));
 }
 /* الخدمات ومراحلها من لوحة التحكم (الثابتة أعلاه احتياطية) */
 function setServices(phases, rows){
@@ -855,15 +888,15 @@ function setArticles(rows){
   const list=rows.filter(r=>r.slug).map(r=>{
     const bc=r.blog_categories;
     let c=bc ? BLOG_CATS.find(x=>x.k===bc.key) : BLOG_CATS.find(x=>x.ar===r.tag_ar);
-    if(!c && bc){ c={k:bc.key, ar:bc.name_ar, en:bc.name_en||bc.name_ar}; BLOG_CATS.push(c); }
+    if(!c && bc){ c={k:bc.key, slug:bc.slug, ar:bc.name_ar, en:bc.name_en||bc.name_ar}; BLOG_CATS.push(c); }
     if(!c && r.tag_ar){ c={k:'t'+BLOG_CATS.length, ar:r.tag_ar, en:r.tag_en||r.tag_ar}; BLOG_CATS.push(c); }
     if(!c) c={k:'misc', ar:'مقالات', en:'Articles'};
     const d=new Date(r.published_at||r.created_at||Date.now());
     const a={
-      slug:r.slug, k:c.k, car:c.ar, cen:c.en, r:r.read_minutes||5, url:`/article?a=${r.slug}`,
+      slug:r.slug, k:c.k, car:c.ar, cen:c.en, r:r.read_minutes||5, url:`/article/${r.slug}`,
       dar:d.toLocaleDateString('ar-SA-u-nu-latn-ca-gregory',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Riyadh'}),
       den:d.toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Riyadh'}),
-      img:relImg(r.cover_url)||'assets/og.jpg',
+      img:relImg(r.cover_url)||'/assets/og.jpg',
       ar:r.title_ar, en:r.title_en||r.title_ar,
       exar:r.excerpt_ar||'', exen:r.excerpt_en||r.excerpt_ar||'',
       alt_ar:r.cover_alt_ar||'', alt_en:r.cover_alt_en||'', imgTitle:r.cover_title||'',
@@ -871,7 +904,7 @@ function setArticles(rows){
       tags:(r.tag_ids||[]).map(id=>TAGS[id]).filter(Boolean)
     };
     if(r.authors) a.author=r.authors;
-    if(LOCAL_ARTICLES.includes(r.slug)) a.local=true;
+    if(r.id===LOCAL_ARTICLE) a.local=true;
     return a;
   });
   ARTICLES.splice(0, ARTICLES.length, ...list);
@@ -883,10 +916,10 @@ const BLUE_DATA=(async()=>{
   const get=q=>fetch(`${U}/rest/v1/${q}`,{headers:h}).then(r=>r.ok?r.json():null).catch(()=>null);
   const res=await Promise.race([
     Promise.all([
-      get('projects?published=eq.true&select=slug,title_ar,title_en,year,client,client_en,cover_url,video_url,summary_ar,summary_en,body_ar,body_en,credits,duration,ratio,featured,created_at,categories(key,name_ar,name_en)&order=sort.asc,created_at.desc'),
-      get('categories?select=key,name_ar,name_en&order=sort.asc'),
-      get('posts?published=eq.true&select=slug,title_ar,title_en,excerpt_ar,excerpt_en,cover_url,cover_alt_ar,cover_alt_en,cover_title,tag_ar,tag_en,tag_ids,read_minutes,published_at,created_at,seo_title_ar,seo_title_en,seo_desc_ar,seo_desc_en,blog_categories(key,name_ar,name_en),authors(slug,name_ar,name_en,role_ar,role_en,avatar_url)&order=published_at.desc'),
-      get('blog_categories?select=key,name_ar,name_en&order=sort.asc'),
+      get('projects?published=eq.true&select=slug,title_ar,title_en,year,client,client_en,cover_url,video_url,summary_ar,summary_en,body_ar,body_en,credits,duration,ratio,featured,created_at,categories(key,slug,name_ar,name_en)&order=sort.asc,created_at.desc'),
+      get('categories?select=key,slug,name_ar,name_en&order=sort.asc'),
+      get('posts?published=eq.true&select=id,slug,title_ar,title_en,excerpt_ar,excerpt_en,cover_url,cover_alt_ar,cover_alt_en,cover_title,tag_ar,tag_en,tag_ids,read_minutes,published_at,created_at,seo_title_ar,seo_title_en,seo_desc_ar,seo_desc_en,blog_categories(key,slug,name_ar,name_en),authors(slug,name_ar,name_en,role_ar,role_en,avatar_url)&order=published_at.desc'),
+      get('blog_categories?select=key,slug,name_ar,name_en&order=sort.asc'),
       get('tags?select=id,slug,name_ar,name_en'),
       get('service_phases?select=id,name_ar,name_en,note_ar,note_en&order=sort.asc'),
       get('services?published=eq.true&select=*&order=sort.asc'),
