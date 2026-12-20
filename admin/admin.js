@@ -64,7 +64,7 @@ const COVER_META = [{n:'cover_alt', t:'text', i18n:true, label:'وصف الصو�
     hint:'يصف الصورة لمحركات البحث وقارئات الشاشة. اتركه فارغاً لاستخدام العنوان.'},
   {n:'cover_title', t:'text', label:'عنوان الصورة (يظهر عند المرور عليها)'}];
 
-/* آخر جزء من رابط الصفحة. فارغ = يتولّد من الاسم الإنجليزي. تغييره يحوّل الرابط القديم للجديد 301 تلقائياً */
+/* آخر جزء من رابط الصفحة. فارغ = يتولّد من الاسم الإنجليزي */
 const SLUG = (path, from) => ({n:'slug', t:'slug', from, path, label:'رابط الصفحة (آخر جزء من الـ URL)'});
 const slugCol = (path, pub = () => true) => ({h:'الرابط', render:r => !r.slug ? '—' : pub(r)
   ? `<a class="sluglnk" href="${path}${encodeURIComponent(r.slug)}" target="_blank" rel="noopener" dir="ltr" onclick="event.stopPropagation()">${path}${esc(r.slug)}</a>`
@@ -813,7 +813,7 @@ function wire(k) {
       const v = slugify(dst.value), old = box.dataset.old, u = `https://blue-network.sa`;
       box.innerHTML = !v ? '<span>اتركه فارغاً ليتولّد من الاسم الإنجليزي.</span>'
         : `<span>عربي: <bdi dir="ltr">${u}${f.path}${esc(v)}</bdi></span><span>إنجليزي: <bdi dir="ltr">${u}/en${f.path}${esc(v)}</bdi></span>`
-          + (old && v !== old ? `<span class="chg">الرابط القديم <bdi dir="ltr">${f.path}${esc(old)}</bdi> هيتحوّل للجديد تلقائياً (301) بعد الحفظ.</span>` : '');
+          + (old && v !== old ? `<span class="chg">بعد الحفظ الرابط القديم <bdi dir="ltr">${f.path}${esc(old)}</bdi> هيبطّل يفتح.</span>` : '');
     };
     if (src && !dst.value) src.addEventListener('input', () => {
       if (dst.dataset.touched) return;

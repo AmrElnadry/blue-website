@@ -92,12 +92,7 @@ export default {
 
     let seo = null;
     try { seo = await withTimeout(buildSeo(page, ctx), 2000); } catch (e) { console.error("seo", e && e.message); }
-    if (seo?.missing) {
-      // رابط غيّره المحرر من لوحة التحكم → 301 للرابط الجديد، وإلا 404 حقيقية
-      const now = await renamed(page, ctx).catch(() => null);
-      if (now) return redirect(url, `${L === "en" ? "/en" : ""}/${page.kind}/${enc(now)}`);
-      return notFound(req, env, url, L);
-    }
+    if (seo?.missing) return notFound(req, env, url, L);   // رابط غير موجود → 404 حقيقية
     return rewrite(res, seo || { schemas: [], faqs: [] }, L, page.path);
   },
 };
@@ -142,13 +137,6 @@ async function notFound(req, env, url, L) {
   const res = await asset(req, env, url, "/404");
   return rewrite(new Response(res.body, { status: 404, headers: res.headers }), { schemas: [], faqs: [], title: L === "en" ? "Page not found — Blue" : undefined }, L, null);
 }
-async function renamed(page, ctx) {
-  const tbl = ROUTES[page.kind].tbl;
-  const r = (await sb(`slug_redirects?tbl=eq.${tbl}&old_slug=eq.${enc(page.slug)}&select=row_id`, ctx))?.[0];
-  if (!r) return null;
-  return (await sb(`${tbl}?id=eq.${r.row_id}&select=slug`, ctx))?.[0]?.slug || null;
-}
-
 /* ─────────── بيانات SEO لكل نوع صفحة، باللغة المطلوبة ─────────── */
 async function buildSeo({ L, path, kind, slug }, ctx) {
   const en = L === "en";
