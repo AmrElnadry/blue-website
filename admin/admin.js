@@ -103,7 +103,7 @@ const SECTIONS = {
        hint:'يُفضّل مقاس عريض 16:9 بعرض 1600 بكسل على الأقل.'},
       {n:'summary', t:'textarea', i18n:true, label:'وصف مختصر',
        hint:'سطر أو سطران يظهران في بطاقة المشروع.'},
-      {n:'body', t:'textarea', i18n:true, label:'تفاصيل المشروع', rows:7},
+      {n:'body', t:'md', i18n:true, label:'تفاصيل المشروع', rows:8},
       {n:'gallery', t:'gallery', label:'معرض الصور'},
       {g:[{n:'published', t:'bool', label:'منشور على الموقع', def:true},
           {n:'featured',  t:'bool', label:'★ إبراز في الصفحة الرئيسية',
@@ -612,6 +612,11 @@ function fieldHTML(f, v, lang) {
       return `<div class="field">${lbl}<div class="mdbar" data-md="${name}">${MD_TOOLS.map(([a, t, ic]) =>
           `<button type="button" data-mda="${a}" title="${t}">${ic}</button>`).join('')}</div>
         <textarea class="inp mdta" data-f="${name}" dir="${dir}" rows="${f.rows || 10}">${esc(val)}</textarea>
+        <div class="htmlbox" hidden><textarea class="inp code" dir="ltr" rows="8" spellcheck="false"
+          placeholder="الصق كود HTML هنا (مثلاً من ChatGPT أو Google Docs أو موقع آخر)"></textarea>
+          <div class="hint">بيتحوّل لنفس تنسيق المحرّر: العناوين والقوائم والجداول والروابط والصور والخط العريض. الألوان والخطوط والـ styles بتتشال عشان شكل الموقع مايتأثرش.</div>
+          <div class="htmlacts"><button type="button" class="btn sm" data-html="go">تحويل وإدراج</button>
+          <button type="button" class="btn ghost sm" data-html="x">إلغاء</button></div></div>
         ${hint || '<div class="hint">## عنوان رئيسي · ### عنوان فرعي · **خط عريض** · - قائمة · > اقتباس · [نص](رابط)</div>'}</div>`;
     case 'code':
       return `<div class="field">${lbl}<textarea class="inp code" data-f="${name}" dir="ltr" rows="${f.rows || 6}"
@@ -698,8 +703,75 @@ function mrefBox(f) {
 const MD_TOOLS = [
   ['b', 'خط عريض', '<b>B</b>'], ['h2', 'عنوان رئيسي', 'H2'], ['h3', 'عنوان فرعي', 'H3'],
   ['ul', 'قائمة نقطية', '•≡'], ['ol', 'قائمة مرقّمة', '1≡'], ['q', 'اقتباس', '❝'],
-  ['link', 'رابط', '🔗'], ['img', 'إدراج صورة', '🖼'], ['tbl', 'جدول', '▦']
+  ['link', 'رابط', '🔗'], ['img', 'إدراج صورة', '🖼'], ['tbl', 'جدول', '▦'], ['html', 'لصق كود HTML', '&lt;/&gt; كود']
 ];
+/* تحويل HTML لنفس تنسيق المحرّر (Markdown) — يُبقي البنية فقط ويشيل أي تنسيق أو سكربت */
+function htmlToMd(html) {
+  const doc = new DOMParser().parseFromString(String(html), 'text/html');
+  const okUrl = u => /^(https?:\/\/|\/)/.test(u || '') ? u.replace(/[()\s]/g, encodeURIComponent) : '';
+  const SKIP = /^(SCRIPT|STYLE|NOSCRIPT|IFRAME|OBJECT|EMBED|svg|SVG|BUTTON|FORM|INPUT|SELECT|TEXTAREA|HEAD|TITLE|META|LINK|TEMPLATE)$/;
+  const BLOCK = /^(P|DIV|SECTION|ARTICLE|HEADER|FOOTER|MAIN|ASIDE|FIGURE|FIGCAPTION|H[1-6]|UL|OL|LI|BLOCKQUOTE|TABLE|PRE|HR|DL|DT|DD)$/;
+  const clean = t => t.replace(/[\s\u00a0]+/g, ' ');
+  // نص سطر واحد مع الخط العريض والروابط والصور
+  const inline = n => {
+    if (n.nodeType === 3) return clean(n.nodeValue);
+    if (n.nodeType !== 1 || SKIP.test(n.tagName)) return '';
+    const kids = () => [...n.childNodes].map(inline).join('');
+    switch (n.tagName) {
+      case 'BR': return ' ';
+      case 'IMG': { const u = okUrl(n.getAttribute('src')); return u ? `![${clean(n.getAttribute('alt') || '').replace(/[\[\]]/g, '')}](${u})` : ''; }
+      case 'A': { const t = kids().trim(), u = okUrl(n.getAttribute('href'));
+        return t && u && !t.startsWith('![') ? `[${t.replace(/[\[\]]/g, '')}](${u})` : t; }
+      case 'B': case 'STRONG': { const t = kids(); return t.trim() ? ` **${t.trim()}** ` : t; }
+      default: return kids();
+    }
+  };
+  const out = [];
+  const para = t => { t = t.replace(/ {2,}/g, ' ').replace(/\*\* \*\*/g, ' ').trim(); if (t) out.push(t); };
+  const walk = n => {
+    let buf = '';
+    const flush = () => { para(buf); buf = ''; };
+    for (const c of n.childNodes) {
+      if (c.nodeType === 1 && SKIP.test(c.tagName)) continue;
+      if (c.nodeType !== 1 || !BLOCK.test(c.tagName)) {
+        if (c.nodeType === 1 && c.tagName === 'BR' && /\S/.test(buf)) { flush(); continue; }
+        buf += inline(c); continue;
+      }
+      flush();
+      const t = c.tagName;
+      if (/^H[12]$/.test(t)) { const x = inline(c).replace(/\*\*/g, '').trim(); if (x) out.push('## ' + x); }
+      else if (/^H[3-6]$/.test(t)) { const x = inline(c).replace(/\*\*/g, '').trim(); if (x) out.push('### ' + x); }
+      else if (t === 'UL' || t === 'OL') {
+        const items = [...c.children].filter(li => li.tagName === 'LI').map(li => inline(li).replace(/ {2,}/g, ' ').trim()).filter(Boolean);
+        if (items.length) out.push(items.map((x, i) => (t === 'OL' ? `${i + 1}. ` : '- ') + x).join('\n'));
+      }
+      else if (t === 'BLOCKQUOTE') { const x = inline(c).replace(/ {2,}/g, ' ').trim(); if (x) out.push('> ' + x); }
+      else if (t === 'TABLE') {
+        const rows = [...c.querySelectorAll('tr')].map(tr => [...tr.children].map(td => inline(td).replace(/ {2,}/g, ' ').replace(/\|/g, '/').trim()));
+        const w = Math.max(0, ...rows.map(r => r.length));
+        if (rows.length && w) out.push([rows[0], Array(w).fill('---'), ...rows.slice(1)]
+          .map(r => '| ' + Array.from({ length: w }, (_, i) => r[i] || ' ').join(' | ') + ' |').join('\n'));
+      }
+      else if (t === 'HR') {}
+      else if (t === 'PRE') para(clean(c.textContent));
+      else walk(c);   // p / div / section … ممكن يكون جوّاها عناوين أو قوائم
+    }
+    flush();
+  };
+  walk(doc.body);
+  return out.join('\n\n');
+}
+/* إدراج كتلة محتوى مكان المؤشر، مفصولة بسطر فاضي عن اللي قبلها وبعدها */
+function mdInsert(ta, md) {
+  const a = ta.selectionStart, z = ta.selectionEnd, v = ta.value;
+  const pre = v.slice(0, a).replace(/\s*$/, ''), post = v.slice(z).replace(/^\s*/, '');
+  const head = (pre ? pre + '\n\n' : '') + md;
+  ta.value = head + (post ? '\n\n' + post : '');
+  ta.focus(); ta.setSelectionRange(head.length, head.length);
+  ta.dispatchEvent(new Event('input'));
+}
+const looksHtml = t => /<\/?(p|div|h[1-6]|ul|ol|li|table|tr|td|strong|b|a|br|img|span|section|article|blockquote)\b[^>]*>/i.test(t);
+
 function mdApply(ta, a) {
   const s0 = ta.selectionStart, s1 = ta.selectionEnd, v = ta.value, selT = v.slice(s0, s1);
   const lineStart = v.lastIndexOf('\n', s0 - 1) + 1;
@@ -721,6 +793,11 @@ function mdApply(ta, a) {
   if (a === 'link') {
     const u = prompt('الرابط (يبدأ بـ https:// أو / لصفحة داخل الموقع):', 'https://');
     if (u && u !== 'https://') put(`[${selT || 'نص الرابط'}](${u.trim()})`);
+    return;
+  }
+  if (a === 'html') {
+    const box = ta.closest('.field').querySelector('.htmlbox');
+    box.hidden = !box.hidden; if (!box.hidden) box.querySelector('textarea').focus();
     return;
   }
   if (a === 'tbl') return put(`\n| العمود الأول | العمود الثاني |\n| --- | --- |\n| … | … |\n`);
@@ -900,8 +977,28 @@ function wireExtras(k) {
     wire(k); toast(`تمت إضافة «${ar}»`);
   });
   M.querySelectorAll('[data-mda]').forEach(b => b.onclick = () => {
-    const ta = b.closest('.field').querySelector('textarea'); mdApply(ta, b.dataset.mda);
+    const ta = b.closest('.field').querySelector('textarea.mdta'); mdApply(ta, b.dataset.mda);
   });
+  // صندوق «لصق كود HTML»: يحوّل ويُدرج مكان المؤشر
+  M.querySelectorAll('[data-html]').forEach(b => b.onclick = () => {
+    const field = b.closest('.field'), box = field.querySelector('.htmlbox'), src = box.querySelector('textarea');
+    const ta = field.querySelector('textarea.mdta');
+    if (b.dataset.html === 'go') {
+      const md = htmlToMd(src.value);
+      if (!md) return toast('مالقيتش محتوى في الكود ده.', 'bad');
+      mdInsert(ta, md); toast('تم تحويل الكود وإدراجه');
+    }
+    src.value = ''; box.hidden = true;
+  });
+  // لصق محتوى منسّق (من Word أو Google Docs أو صفحة ويب) أو كود HTML مباشرة في المحرّر يتحوّل تلقائياً
+  M.querySelectorAll('textarea.mdta').forEach(ta => ta.addEventListener('paste', e => {
+    const d = e.clipboardData; if (!d) return;
+    const html = d.getData('text/html'), txt = d.getData('text/plain');
+    const src = html && looksHtml(html) ? html : looksHtml(txt) ? txt : '';
+    if (!src) return;
+    const md = htmlToMd(src); if (!md) return;
+    e.preventDefault(); mdInsert(ta, md); toast('تم تحويل المحتوى المنسوخ لتنسيق المحرّر');
+  }));
 }
 
 async function handleFiles(name, files, multi, drop, k) {

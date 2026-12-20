@@ -294,6 +294,12 @@ html[lang="ar"] .fcol b{letter-spacing:0;font-size:12px}
 .prose ul{list-style:disc}.prose ol{list-style:decimal}
 .prose li{margin-top:.6rem}
 .prose img{border-radius:12px;width:100%}
+/* جداول المحتوى (مقالات، خدمات، مشاريع) */
+.ptable{width:100%;border-collapse:collapse;font-size:14.5px;margin-block:1.3rem}
+.ptable th,.ptable td{border:1px solid var(--line);padding:13px 15px;text-align:start}
+.ptable th{background:var(--card);color:var(--accent2);font-size:12.5px;letter-spacing:.06em}
+.prose .ptable{display:block;overflow-x:auto}
+@media(min-width:640px){.prose .ptable{display:table}}
 .prose blockquote{border-inline-start:3px solid var(--accent);padding-inline-start:1.4rem;font-style:italic;
   color:#b6b6bd}
 .prose figcaption{font-size:12.5px;color:var(--dim);margin-top:10px}

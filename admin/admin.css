@@ -284,3 +284,8 @@ td .nothumb{width:62px;height:40px;border-radius:6px;background:var(--card3);
 a.sluglnk:hover{color:var(--fg);text-decoration:underline}
 @media(max-width:600px){.slugrow{flex-direction:column}.slugrow .pre{border:1px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0;padding:8px 12px}
   .slugrow .inp{flex:none;border-radius:0 0 9px 9px}}
+
+/* لصق كود HTML */
+.htmlbox{margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:10px;background:var(--card3)}
+.htmlbox textarea{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+.htmlacts{display:flex;gap:8px;margin-top:10px}
