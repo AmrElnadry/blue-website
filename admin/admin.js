@@ -49,13 +49,13 @@ const ico = (d, cls = 'ic') =>
    تعريف الأقسام
    ═══════════════════════════════════════════════════════════ */
 /* إعدادات SEO لكل صفحة: عنوان ووصف وأكواد Schema إضافية */
-const SEO_BOX = fallback => ({ box:'إعدادات SEO', fields:[
+const SEO_BOX = (fallback, faqs = true) => ({ box:'إعدادات SEO', fields:[
   {n:'seo_title', t:'text', i18n:true, label:'عنوان SEO (Title)', count:60,
    hint:'اتركه فارغاً لاستخدام العنوان الأساسي. الأفضل ألا يزيد على 60 حرفاً.'},
   {n:'seo_desc', t:'textarea', i18n:true, rows:3, label:'وصف SEO (Meta description)', count:160,
    hint:`اتركه فارغاً لاستخدام ${fallback}. الأفضل بين 120 و160 حرفاً.`},
   {n:'schema_extra', t:'code', label:'Schema Markup / أكواد إضافية',
-   hint:'اختياري: الصق كود JSON-LD كاملاً مع وسم &lt;script&gt;. الأسئلة الشائعة تُضاف تلقائياً كـ FAQPage من قسمها.'}
+   hint:'اختياري: الصق كود JSON-LD كاملاً مع وسم &lt;script&gt;.' + (faqs ? ' الأسئلة الشائعة تُضاف تلقائياً كـ FAQPage من قسمها.' : '')}
 ]});
 const FAQS = {n:'faqs', t:'rep', label:'الأسئلة الشائعة (FAQs)', add:'+ إضافة سؤال',
   item:[{k:'q', label:'السؤال'}, {k:'a', label:'الإجابة', ta:true}],
@@ -104,6 +104,7 @@ const SECTIONS = {
       {n:'summary', t:'textarea', i18n:true, label:'وصف مختصر',
        hint:'سطر أو سطران يظهران في بطاقة المشروع.'},
       {n:'body', t:'md', i18n:true, label:'تفاصيل المشروع', rows:8},
+      SEO_BOX('الوصف المختصر', false),
       {n:'gallery', t:'gallery', label:'معرض الصور'},
       {g:[{n:'published', t:'bool', label:'منشور على الموقع', def:true},
           {n:'featured',  t:'bool', label:'★ إبراز في الصفحة الرئيسية',

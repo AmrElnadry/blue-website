@@ -836,7 +836,8 @@ function setProjects(rows){
       y:r.year||new Date(r.created_at).getFullYear(), d:r.duration||0, r:r.ratio||'16/9',
       cl_ar:r.client||'', cl_en:r.client_en||r.client||'',
       sar:r.summary_ar||'', sen:r.summary_en||r.summary_ar||'',
-      img:relImg(r.cover_url)||'/assets/og.jpg'
+      img:relImg(r.cover_url)||'/assets/og.jpg',
+      seo_t_ar:r.seo_title_ar||'', seo_t_en:r.seo_title_en||''
     }, videoRef(r.video_url));
     if(r.featured) p.featured=true;
     if(r.body_ar){ p.brief_ar=r.body_ar; p.brief_en=r.body_en||''; }
@@ -916,7 +917,7 @@ const BLUE_DATA=(async()=>{
   const get=q=>fetch(`${U}/rest/v1/${q}`,{headers:h}).then(r=>r.ok?r.json():null).catch(()=>null);
   const res=await Promise.race([
     Promise.all([
-      get('projects?published=eq.true&select=slug,title_ar,title_en,year,client,client_en,cover_url,video_url,summary_ar,summary_en,body_ar,body_en,credits,duration,ratio,featured,created_at,categories(key,slug,name_ar,name_en)&order=sort.asc,created_at.desc'),
+      get('projects?published=eq.true&select=slug,title_ar,title_en,year,client,client_en,cover_url,video_url,summary_ar,summary_en,body_ar,body_en,credits,duration,ratio,featured,seo_title_ar,seo_title_en,created_at,categories(key,slug,name_ar,name_en)&order=sort.asc,created_at.desc'),
       get('categories?select=key,slug,name_ar,name_en&order=sort.asc'),
       get('posts?published=eq.true&select=id,slug,title_ar,title_en,excerpt_ar,excerpt_en,cover_url,cover_alt_ar,cover_alt_en,cover_title,tag_ar,tag_en,tag_ids,read_minutes,published_at,created_at,seo_title_ar,seo_title_en,seo_desc_ar,seo_desc_en,blog_categories(key,slug,name_ar,name_en),authors(slug,name_ar,name_en,role_ar,role_en,avatar_url)&order=published_at.desc'),
       get('blog_categories?select=key,slug,name_ar,name_en&order=sort.asc'),

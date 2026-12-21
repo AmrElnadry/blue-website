@@ -176,9 +176,10 @@ async function buildSeo({ L, path, kind, slug }, ctx) {
     out.schemas.push({ "@context": "https://schema.org", "@type": "Service", name: pick(r, "title"), description: out.desc,
       url: link, inLanguage: L, provider: ORG, areaServed: { "@type": "Country", name: "Saudi Arabia" } });
   } else if (kind === "project") {
-    const r = await one(`projects?slug=eq.${enc(slug)}&published=eq.true&select=slug,title_ar,title_en,summary_ar,summary_en,cover_url`);
+    const r = await one(`projects?slug=eq.${enc(slug)}&published=eq.true&select=slug,title_ar,title_en,summary_ar,summary_en,cover_url,seo_title_ar,seo_title_en,seo_desc_ar,seo_desc_en,schema_extra`);
     if (!r || r.missing) return r;
-    Object.assign(out, { title: `${pick(r, "title")} — Blue`, desc: pick(r, "summary"), image: abs(r.cover_url) });
+    Object.assign(out, { title: r[`seo_title_${L}`] || `${pick(r, "title")} — Blue`, desc: r[`seo_desc_${L}`] || pick(r, "summary"),
+      image: abs(r.cover_url), extra: r.schema_extra || "" });
   } else if (kind === "author") {
     const r = await one(`authors?slug=eq.${enc(slug)}&select=*`);
     if (!r || r.missing) return r;

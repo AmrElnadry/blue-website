@@ -140,7 +140,7 @@ whenReady(()=>{
     window.blueCursorOff&&window.blueCursorOff();
   },{once:true});
 
-  document.title=`${document.documentElement.lang==='en'?(p.en||p.ar):p.ar} — Blue`;
+  document.title=document.documentElement.lang==='en'?(p.seo_t_en||`${p.en||p.ar} — Blue`):(p.seo_t_ar||`${p.ar} — Blue`);
   t(document.getElementById('pcrumb'),p.ar,p.en);
   t(document.getElementById('ptitle'),p.ar,p.en);
   const sum=document.getElementById('psum');
