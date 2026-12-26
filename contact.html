@@ -189,8 +189,9 @@ whenReady(()=>{
     opt('غير متأكد بعد','غير متأكد بعد','Not sure yet');
   /* قادم من صفحة مشروع: نحدد الخدمة ونذكر المشروع في التفاصيل */
   const q=new URLSearchParams(location.search);
-  const bySlug=Object.fromEntries(SERVICES.map(x=>[x.slug,x.ar]));
-  const pre=bySlug[q.get('s')]||(q.get('s')==='prog'?'برامج ومسلسلات':'');
+  /* المطابقة ببداية الرابط أيضاً: film ← film-production، لأن الروابط تتغيّر من لوحة التحكم */
+  const want=q.get('s'), hit=want&&(SERVICES.find(x=>x.slug===want)||SERVICES.find(x=>x.slug.startsWith(want+'-')));
+  const pre=(hit&&hit.ar)||(q.get('s')==='prog'?'برامج ومسلسلات':'');
   if(pre) svc.value=pre;
   const ref=PROJECTS.find(p=>p.slug===q.get('w'));
   if(ref&&!msg.value) msg.value=(ar()?`أرغب في مشروع مشابه لـ «${ref.ar}». `:`I'd like a project similar to "${ref.en}". `);

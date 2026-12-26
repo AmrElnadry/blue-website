@@ -116,7 +116,7 @@ const PARENT = { "/service": "/services", "/project": "/portfolio", "/article": 
 function cleanPath(p, q) {
   let n = p.replace(/\/{2,}/g, "/").replace(/\/+$/, "").replace(/\.html$/, "");
   if (n === "" || n === "/index") return { path: "/" };
-  if (n === "/service-motion") return { path: "/service/motion" };
+  if (n === "/service-motion") return { path: "/service/motion-and-animation" };
   const k = OLD_PARAM[n];
   if (k && q.get(k)) return { path: `${n}/${enc(q.get(k))}`, drop: k };
   return { path: PARENT[n] || n };

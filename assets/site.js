@@ -559,6 +559,41 @@ function postCard(a, more=true){
 }
 
 /* تحويل نص المقال (Markdown مبسّط) إلى HTML: عناوين، قوائم، اقتباس، جداول، خط عريض */
+/* كود HTML من لوحة التحكم: يظهر بتنسيقه كاملاً (styles وألوان وخطوط) لكن داخل مكانه فقط.
+   الكلاسات والـ ids تاخد بادئة u- وقواعد CSS تُحصر في الصندوق، فلا تختلط بتنسيق الموقع في الاتجاهين.
+   السكربتات لا تعمل، وملفات CSS الخارجية تُتجاهل لأنها تغيّر الصفحة كلها. */
+function rawHtml(code){
+  const doc=new DOMParser().parseFromString(code,'text/html'), BOX='.rawhtml:not(#_)';
+  const names=t=>t.replace(/([.#])(-?[A-Za-z_\u0080-\uffff][\w\u0080-\uffff-]*)/g,'$1u-$2');
+  const sel=t=>{ const parts=[]; let d=0,cur='';
+    for(const c of t){ if('(['.includes(c)) d++; if(')]'.includes(c)) d--; if(c===','&&!d){ parts.push(cur); cur=''; } else cur+=c; }
+    parts.push(cur);
+    return parts.map(p=>{ p=p.trim(); const r=p.replace(/^(:root|html|body)(?![\w-])(\s+body(?![\w-]))?/i,'');
+      return BOX+(r!==p?names(r):' '+names(p)); }).join(','); };
+  const css=rules=>[...rules].map(r=>r.selectorText!==undefined&&r.style
+      ? `${sel(r.selectorText)}{${r.style.cssText}${[...(r.cssRules||[])].map(x=>names(x.cssText)).join('')}}`
+    : r.cssRules&&r.type!==7 ? `${r.cssText.slice(0,r.cssText.indexOf('{'))}{${css(r.cssRules)}}` : r.cssText).join('\n');
+  let style='';
+  doc.querySelectorAll('style').forEach(s=>{ try{ const sh=new CSSStyleSheet(); sh.replaceSync(s.textContent); style+=css(sh.cssRules); }catch(e){} s.remove(); });
+  doc.querySelectorAll('script,noscript,link,meta,base,title,object,embed,animate,set').forEach(n=>n.remove());
+  doc.querySelectorAll('iframe').forEach(f=>{ f.removeAttribute('srcdoc'); if(!/^(https:)?\/\//.test(f.getAttribute('src')||'')) f.remove(); });
+  doc.body.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{
+    const k=a.name.toLowerCase();
+    if(k.startsWith('on')||/^[\s\u0000-\u001f]*(javascript|vbscript|data:text)/i.test(a.value)) n.removeAttribute(a.name);
+    else if(k==='class') n.setAttribute('class',a.value.trim().split(/\s+/).filter(Boolean).map(c=>'u-'+c).join(' '));
+    else if(k==='id'||k==='for') n.setAttribute(k,'u-'+a.value);
+    else if(/^aria-(labelledby|describedby|controls)$/.test(k)) n.setAttribute(k,a.value.trim().split(/\s+/).map(c=>'u-'+c).join(' '));
+    else if(k==='href'&&/^#./.test(a.value)) n.setAttribute(k,'#u-'+a.value.slice(1));
+  }));
+  const cls=(doc.body.getAttribute('class')||'').trim().split(/\s+/).filter(Boolean).map(c=>' u-'+c).join('');
+  const box=document.createElement('div'); box.className='rawhtml'+cls;
+  if(doc.body.getAttribute('style')) box.setAttribute('style',doc.body.getAttribute('style'));
+  if(doc.documentElement.dir||doc.body.dir) box.dir=doc.body.dir||doc.documentElement.dir;
+  box.innerHTML=doc.body.innerHTML;
+  if(style){ const st=document.createElement('style'); st.textContent=style; box.prepend(st); }
+  return box;
+}
+
 function mdToHtml(md){
   const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const U='((?:https?:\\/\\/|\\/)[^)\\s]+)';
@@ -573,7 +608,14 @@ function mdToHtml(md){
     out.push(`<table class="ptable"><thead><tr>${h.map(c=>`<th>${inl(c)}</th>`).join('')}</tr></thead><tbody>${
       rows.map(r=>`<tr>${r.map(c=>`<td>${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`); tbl=null; } };
   const flush=()=>{flushP();flushL();flushT();};
+  let code=null;
+  const flushCode=()=>{ if(!code) return; const b=rawHtml(code.join('\n')); code=null;
+    b.querySelectorAll('h2').forEach(h=>{ const t=h.textContent.replace(/\s+/g,' ').trim(); if(!t) return;
+      if(!h.id) h.id='s'+(toc.length+1); toc.push({id:h.id,t:esc(t)}); });
+    out.push(b.outerHTML); };
   md.replace(/\r/g,'').split('\n').forEach(raw=>{
+    if(code){ if(raw.trim()==='```') flushCode(); else code.push(raw); return; }
+    if(/^\s*```html\s*$/i.test(raw)){ flush(); code=[]; return; }
     const l=raw.trim(); let m;
     if(!l){ flush(); return; }
     if(l.startsWith('|')){ flushP(); flushL();
@@ -588,7 +630,7 @@ function mdToHtml(md){
       const t=/^\d/.test(l)?'ol':'ul'; if(!list||list.t!==t){ flushL(); list={t,i:[]}; } list.i.push(m[1]); return; }
     flushL(); para.push(l);
   });
-  flush();
+  flush(); flushCode();
   return {html:out.join('\n'), toc};
 }
 

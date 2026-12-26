@@ -294,6 +294,8 @@ html[lang="ar"] .fcol b{letter-spacing:0;font-size:12px}
 .prose ul{list-style:disc}.prose ol{list-style:decimal}
 .prose li{margin-top:.6rem}
 .prose img{border-radius:12px;width:100%}
+/* كود HTML من لوحة التحكم: العناصر الثابتة (fixed) تبقى داخل صندوقها */
+.rawhtml{contain:layout;max-width:100%;overflow-wrap:break-word}
 /* جداول المحتوى (مقالات، خدمات، مشاريع) */
 .ptable{width:100%;border-collapse:collapse;font-size:14.5px;margin-block:1.3rem}
 .ptable th,.ptable td{border:1px solid var(--line);padding:13px 15px;text-align:start}

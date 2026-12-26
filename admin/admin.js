@@ -614,9 +614,8 @@ function fieldHTML(f, v, lang) {
           `<button type="button" data-mda="${a}" title="${t}">${ic}</button>`).join('')}</div>
         <textarea class="inp mdta" data-f="${name}" dir="${dir}" rows="${f.rows || 10}">${esc(val)}</textarea>
         <div class="htmlbox" hidden><textarea class="inp code" dir="ltr" rows="8" spellcheck="false"
-          placeholder="الصق كود HTML هنا (مثلاً من ChatGPT أو Google Docs أو موقع آخر)"></textarea>
-          <div class="hint">بيتحوّل لنفس تنسيق المحرّر: العناوين والقوائم والجداول والروابط والصور والخط العريض. الألوان والخطوط والـ styles بتتشال عشان شكل الموقع مايتأثرش.</div>
-          <div class="htmlacts"><button type="button" class="btn sm" data-html="go">تحويل وإدراج</button>
+          placeholder="الصق كود HTML هنا"></textarea>
+          <div class="htmlacts"><button type="button" class="btn sm" data-html="go">إدراج الكود</button>
           <button type="button" class="btn ghost sm" data-html="x">إلغاء</button></div></div>
         ${hint || '<div class="hint">## عنوان رئيسي · ### عنوان فرعي · **خط عريض** · - قائمة · > اقتباس · [نص](رابط)</div>'}</div>`;
     case 'code':
@@ -706,7 +705,7 @@ const MD_TOOLS = [
   ['ul', 'قائمة نقطية', '•≡'], ['ol', 'قائمة مرقّمة', '1≡'], ['q', 'اقتباس', '❝'],
   ['link', 'رابط', '🔗'], ['img', 'إدراج صورة', '🖼'], ['tbl', 'جدول', '▦'], ['html', 'لصق كود HTML', '&lt;/&gt; كود']
 ];
-/* تحويل HTML لنفس تنسيق المحرّر (Markdown) — يُبقي البنية فقط ويشيل أي تنسيق أو سكربت */
+/* تحويل النص المنسّق المنسوخ من Word أو Google Docs لتنسيق المحرّر. كود HTML نفسه لا يمر من هنا: يُحفظ كما هو */
 function htmlToMd(html) {
   const doc = new DOMParser().parseFromString(String(html), 'text/html');
   const okUrl = u => /^(https?:\/\/|\/)/.test(u || '') ? u.replace(/[()\s]/g, encodeURIComponent) : '';
@@ -771,6 +770,8 @@ function mdInsert(ta, md) {
   ta.focus(); ta.setSelectionRange(head.length, head.length);
   ta.dispatchEvent(new Event('input'));
 }
+/* كود HTML يُحفظ كما هو بين سطرين ```html و ``` ، والموقع يعرضه بتنسيقه (rawHtml في site.js) */
+const rawBlock = html => '```html\n' + html.replace(/\r/g, '').replace(/^\s*```.*$/gm, '').trim() + '\n```';
 const looksHtml = t => /<\/?(p|div|h[1-6]|ul|ol|li|table|tr|td|strong|b|a|br|img|span|section|article|blockquote)\b[^>]*>/i.test(t);
 
 function mdApply(ta, a) {
@@ -985,19 +986,20 @@ function wireExtras(k) {
     const field = b.closest('.field'), box = field.querySelector('.htmlbox'), src = box.querySelector('textarea');
     const ta = field.querySelector('textarea.mdta');
     if (b.dataset.html === 'go') {
-      const md = htmlToMd(src.value);
-      if (!md) return toast('مالقيتش محتوى في الكود ده.', 'bad');
-      mdInsert(ta, md); toast('تم تحويل الكود وإدراجه');
+      if (!src.value.trim()) return toast('الصق الكود الأول.', 'bad');
+      mdInsert(ta, rawBlock(src.value)); toast('تم إدراج الكود');
     }
     src.value = ''; box.hidden = true;
   });
-  // لصق محتوى منسّق (من Word أو Google Docs أو صفحة ويب) أو كود HTML مباشرة في المحرّر يتحوّل تلقائياً
+  // لصق مباشر في المحرّر: كود HTML يُدرج كما هو، والنص المنسّق (Word أو Google Docs) يتحوّل لتنسيق المحرّر
   M.querySelectorAll('textarea.mdta').forEach(ta => ta.addEventListener('paste', e => {
     const d = e.clipboardData; if (!d) return;
     const html = d.getData('text/html'), txt = d.getData('text/plain');
-    const src = html && looksHtml(html) ? html : looksHtml(txt) ? txt : '';
-    if (!src) return;
-    const md = htmlToMd(src); if (!md) return;
+    const inCode = (ta.value.slice(0, ta.selectionStart).match(/^```/gm) || []).length % 2;
+    if (inCode) return;   // تعديل داخل كود موجود: لصق عادي
+    if (looksHtml(txt)) { e.preventDefault(); mdInsert(ta, rawBlock(txt)); return toast('تم إدراج الكود'); }
+    if (!html || !looksHtml(html)) return;
+    const md = htmlToMd(html); if (!md) return;
     e.preventDefault(); mdInsert(ta, md); toast('تم تحويل المحتوى المنسوخ لتنسيق المحرّر');
   }));
 }
@@ -1387,12 +1389,13 @@ async function mediaSync() {
   const add = u => { if (u && typeof u === 'string' && /\.(jpe?g|png|webp|gif|avif|svg)(\?|$)/i.test(u)) urls.add(u); };
   const q = (t, c) => sb.from(t).select(c).then(r => r.data || []);
   const [pr, po, sv, cl, au, st] = await Promise.all([
-    q('projects', 'cover_url,gallery'), q('posts', 'cover_url,body_ar,body_en'), q('services', 'cover_url'),
+    q('projects', 'cover_url,gallery,body_ar,body_en'), q('posts', 'cover_url,body_ar,body_en'), q('services', 'cover_url,body_ar,body_en'),
     q('clients', 'logo_url'), q('authors', 'avatar_url'), q('settings', 'key,value')]);
   pr.forEach(r => { add(r.cover_url); (r.gallery || []).forEach(add); });
-  po.forEach(r => { add(r.cover_url); [r.body_ar, r.body_en].forEach(b => (String(b || '').match(/!\[[^\]]*\]\(([^)\s]+)\)/g) || [])
-    .forEach(m => add(m.replace(/^.*\(|\)$/g, '')))); });
-  sv.forEach(r => add(r.cover_url)); cl.forEach(r => add(r.logo_url)); au.forEach(r => add(r.avatar_url));
+  // صور المحتوى: داخل المحرّر أو داخل كود HTML/CSS
+  [...pr, ...po, ...sv].forEach(r => [r.body_ar, r.body_en].forEach(b =>
+    (String(b || '').match(/(?:https?:\/\/|\/assets\/)[^\s"'()<>]+/g) || []).forEach(add)));
+  po.forEach(r => add(r.cover_url)); sv.forEach(r => add(r.cover_url)); cl.forEach(r => add(r.logo_url)); au.forEach(r => add(r.avatar_url));
   st.forEach(r => Object.values(r.value || {}).forEach(add));
   for (const folder of ['', 'covers']) {
     const { data } = await sb.storage.from('media').list(folder, { limit: 1000 });
